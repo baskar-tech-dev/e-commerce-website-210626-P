@@ -322,75 +322,45 @@
       <!-- Customer Reviews Section -->
       <ReviewSection v-if="product" :product="product" />
 
-      <!-- More Products For You Section (Curated Recommendation Grid) -->
-      <section v-if="moreForYouProducts && moreForYouProducts.length" class="more-for-you-section">
-        <div class="section-header-wrap">
-          <div class="section-badge-pill">
-            <Sparkles :size="14" />
-            <span>Curated For You</span>
-          </div>
-          <h3 class="more-for-you-title">More Products For You</h3>
-          <p class="more-for-you-subtitle">Handpicked traditional & modern ethnic styles tailored to elevate your wardrobe.</p>
-        </div>
-
-        <div class="more-for-you-grid">
+      <!-- More Products For You Section -->
+      <section v-if="moreForYouProducts && moreForYouProducts.length" class="detail-recommend-section">
+        <h3 class="detail-section-title">More Products For You</h3>
+        <div class="detail-products-carousel">
           <div 
             v-for="prod in moreForYouProducts" 
             :key="prod.id" 
-            class="more-product-card"
+            class="detail-luxury-card"
             @click="reloadDetail(prod.uuid)"
           >
-            <!-- Image Wrap -->
-            <div class="more-card-img-wrap">
+            <div class="card-img-box">
               <img 
                 v-protect-image
                 :src="getPrimaryImage(prod)" 
-                class="more-card-img" 
+                class="card-img" 
                 :alt="prod.name"
                 loading="lazy"
               />
-
-              <!-- Wishlist Floating Button -->
-              <button 
-                type="button" 
-                class="more-card-wishlist-btn"
-                :class="{ 'is-active': isInWishlist(prod.id) }"
-                @click.stop="toggleWishlist(prod)"
-                aria-label="Wishlist"
-              >
-                <Heart :size="17" :fill="isInWishlist(prod.id) ? '#B91C1C' : 'none'" :stroke="isInWishlist(prod.id) ? '#B91C1C' : '#5B163A'" />
-              </button>
-
-              <!-- Discount / Status Badge -->
-              <span v-if="getProductDiscountPct(prod) > 0" class="more-card-discount-badge">
-                {{ getProductDiscountPct(prod) }}% OFF
-              </span>
-              <span v-else-if="prod.badge" class="more-card-tag-badge">
-                {{ prod.badge }}
-              </span>
             </div>
-
-            <!-- Product Card Info -->
-            <div class="more-card-info">
-              <span v-if="prod.category" class="more-card-category">{{ prod.category.name }}</span>
-              <h4 class="more-card-title" :title="prod.name">{{ prod.name }}</h4>
-
-              <div class="more-card-rating" v-if="prod.avg_rating || prod.rating">
-                <span class="rating-stars">★ {{ Number(prod.avg_rating || prod.rating || 4.8).toFixed(1) }}</span>
-                <span class="rating-count">({{ prod.reviews_count || 18 }})</span>
+            <div class="card-info-box">
+              <h4 class="card-title">{{ prod.name }}</h4>
+              <div class="card-price-row">
+                <span class="price-current">{{ formatProductPrice(prod) }}</span>
+                <span v-if="formatProductMrp(prod)" class="price-old">{{ formatProductMrp(prod) }}</span>
               </div>
-
-              <div class="more-card-price-row">
-                <span class="more-price-current">{{ formatProductPrice(prod) }}</span>
-                <span v-if="formatProductMrp(prod)" class="more-price-old">{{ formatProductMrp(prod) }}</span>
-              </div>
-
-              <!-- Quick View / Explore Button -->
-              <button type="button" class="btn-more-card-action">
-                View Design &rarr;
-              </button>
             </div>
           </div>
+          <button
+            type="button"
+            class="detail-explore-card"
+            @click="exploreSection('more')"
+            aria-label="Explore more products"
+          >
+            <span class="explore-arrow-circle">
+              <ArrowRight :size="22" />
+            </span>
+            <span class="explore-card-label">Explore More</span>
+            <span class="explore-card-sub">View all styles</span>
+          </button>
         </div>
       </section>
 
@@ -421,6 +391,18 @@
               </div>
             </div>
           </div>
+          <button
+            type="button"
+            class="detail-explore-card"
+            @click="exploreSection('similar')"
+            :aria-label="`Explore more ${product?.category?.name || 'similar'} products`"
+          >
+            <span class="explore-arrow-circle">
+              <ArrowRight :size="22" />
+            </span>
+            <span class="explore-card-label">Explore More</span>
+            <span class="explore-card-sub">{{ product?.category?.name ? `More in ${product.category.name}` : 'View similar styles' }}</span>
+          </button>
         </div>
       </section>
 
@@ -739,7 +721,7 @@
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, X, Heart, Check, Plus, ShoppingBag, Sparkles, Star } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, ArrowRight, ZoomIn, ZoomOut, X, Heart, Check, Plus, ShoppingBag, Sparkles, Star } from 'lucide-vue-next';
 import ProductVariantSelector from '../../components/ProductVariantSelector.vue';
 import ReturnPolicyNotice from '../../components/ReturnPolicyNotice.vue';
 import ReviewSection from '../../components/ReviewSection.vue';
@@ -1292,6 +1274,20 @@ const reloadDetail = (uuid) => {
   fetchDetails(uuid);
 };
 
+/**
+ * Navigate to the related catalog view from a recommendation carousel's Explore More card.
+ */
+const exploreSection = (sectionType) => {
+  if (sectionType === 'similar' && product.value?.category_id) {
+    router.push({
+      name: 'storefront.shop',
+      query: { category_id: product.value.category_id }
+    });
+    return;
+  }
+  router.push({ name: 'storefront.shop' });
+};
+
 const addToCart = () => {
   if (!selectedVariant.value) return;
   
@@ -1664,6 +1660,68 @@ onUnmounted(() => {
   font-size: 0.8rem;
   color: #9c8a94;
   text-decoration: line-through;
+}
+
+.detail-explore-card {
+  width: 220px;
+  flex-shrink: 0;
+  align-self: stretch;
+  min-height: 280px;
+  background: #FAF8F5;
+  border: 1px dashed #D8C7A3;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 16px;
+  cursor: pointer;
+  text-align: center;
+  font-family: 'Poppins', sans-serif;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.detail-explore-card:hover {
+  transform: translateY(-5px);
+  background: #ffffff;
+  border-style: solid;
+  border-color: #6E1F3A;
+  box-shadow: 0 10px 25px rgba(110, 31, 58, 0.08);
+}
+
+.explore-arrow-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #D8C7A3;
+  color: #6E1F3A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(110, 31, 58, 0.06);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.detail-explore-card:hover .explore-arrow-circle {
+  background: #6E1F3A;
+  border-color: #6E1F3A;
+  color: #ffffff;
+  transform: translateX(3px);
+}
+
+.explore-card-label {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2F2A26;
+}
+
+.explore-card-sub {
+  font-size: 0.78rem;
+  color: #64748B;
+  line-height: 1.35;
 }
 
 /* Gallery Navigation Arrows */
@@ -2441,8 +2499,7 @@ onUnmounted(() => {
   margin-bottom: 0.5rem;
 }
 
-.bought-together-title,
-.more-for-you-title {
+.bought-together-title {
   font-family: 'Playfair Display', serif;
   font-size: 1.6rem;
   font-weight: 800;
@@ -2451,8 +2508,7 @@ onUnmounted(() => {
   letter-spacing: -0.3px;
 }
 
-.bought-together-subtitle,
-.more-for-you-subtitle {
+.bought-together-subtitle {
   font-size: 0.88rem;
   color: #64748B;
   margin: 0;
@@ -2855,207 +2911,5 @@ onUnmounted(() => {
     min-height: 48px;
     font-size: 0.85rem;
   }
-}
-
-/* ==========================================================================
-   More Products For You (Curated Grid) Styles
-   ========================================================================== */
-.more-for-you-section {
-  margin: 3.5rem 0 2rem 0;
-}
-
-.more-for-you-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
-  margin-top: 1.25rem;
-}
-
-@media (max-width: 1100px) {
-  .more-for-you-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .more-for-you-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.85rem;
-  }
-}
-
-.more-product-card {
-  background: #ffffff;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.more-product-card:hover {
-  transform: translateY(-4px);
-  border-color: #5B163A;
-  box-shadow: 0 10px 25px rgba(91, 22, 58, 0.1);
-}
-
-.more-card-img-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3/4;
-  overflow: hidden;
-  background: #F8F6F2;
-}
-
-.more-card-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s ease;
-}
-
-.more-product-card:hover .more-card-img {
-  transform: scale(1.06);
-}
-
-.more-card-wishlist-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  z-index: 2;
-}
-
-.more-card-wishlist-btn:hover {
-  transform: scale(1.1);
-  background: #ffffff;
-}
-
-.more-card-wishlist-btn.is-active {
-  background: #FEE2E2;
-  border-color: #FCA5A5;
-}
-
-.more-card-discount-badge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: #5B163A;
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-}
-
-.more-card-tag-badge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: #D4AF37;
-  color: #1a0f14;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-
-.more-card-info {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  flex: 1;
-}
-
-.more-card-category {
-  font-size: 0.72rem;
-  color: #8A6418;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.more-card-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: #1E293B;
-  margin: 0;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.more-card-rating {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: #F59E0B;
-  font-weight: 700;
-}
-
-.rating-count {
-  color: #94A3B8;
-  font-weight: 400;
-}
-
-.more-card-price-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 0.25rem;
-}
-
-.more-price-current {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #5B163A;
-}
-
-.more-price-old {
-  font-size: 0.8rem;
-  color: #94A3B8;
-  text-decoration: line-through;
-}
-
-.btn-more-card-action {
-  margin-top: auto;
-  padding-top: 0.5rem;
-  border: none;
-  background: transparent;
-  color: #5B163A;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  transition: gap 0.2s ease;
-}
-
-.more-product-card:hover .btn-more-card-action {
-  gap: 8px;
-  color: #8A6418;
 }
 </style>

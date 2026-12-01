@@ -1033,18 +1033,8 @@ const fetchFilterMetadata = async () => {
       
       categories.value = rawCats;
 
-      // Default the active category to blouses if no category_id is pre-selected in route query
-      if (!route.query.category_id && !route.query.occasion && !route.query.badge) {
-        const blouseCat = categories.value.find(c => {
-          const name = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-          return name === 'readymadeblouses' || name.includes('readymadeblouse') || name === 'blouses';
-        });
-        if (blouseCat) {
-          filters.value.category_id = blouseCat.id;
-          fetchProducts(1); // refetch products to target the blouses filter
-        }
-      } else if (filters.value.category_id) {
-        // Validate if pre-selected category is active; if inactive, reset it
+      // Validate if a pre-selected category from route query is active; if inactive, reset to All Products
+      if (filters.value.category_id) {
         const isCatActive = categories.value.some(c => c.id == filters.value.category_id || (c.children && c.children.some(sub => sub.id == filters.value.category_id)));
         if (!isCatActive) {
           filters.value.category_id = '';
@@ -1058,14 +1048,9 @@ const fetchFilterMetadata = async () => {
 };
 
 const resetFilters = () => {
-  const blouseCat = categories.value.find(c => {
-    const name = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-    return name === 'readymadeblouses' || name.includes('readymadeblouse') || name === 'blouses';
-  });
-
   filters.value = {
     search: '',
-    category_id: blouseCat ? blouseCat.id : '',
+    category_id: '',
     min_price: 0,
     max_price: 10000,
     sort_by: 'newest',
@@ -1093,12 +1078,6 @@ watch(
       } else {
         filters.value.category_id = newQuery.category_id;
       }
-    } else if (!newQuery.occasion && !newQuery.badge) {
-      const blouseCat = categories.value.find(c => {
-        const name = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return name === 'readymadeblouses' || name.includes('readymadeblouse') || name === 'blouses';
-      });
-      filters.value.category_id = blouseCat ? blouseCat.id : '';
     } else {
       filters.value.category_id = '';
     }
