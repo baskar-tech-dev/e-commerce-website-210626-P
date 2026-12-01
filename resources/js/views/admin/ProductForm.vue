@@ -737,12 +737,21 @@
                 <span class="badge badge--success" style="font-size: 0.8rem;">Total Stock: {{ totalVariantStock }} units</span>
               </div>
 
-              <!-- Fast Bulk Stock & Price Tool -->
+              <!-- Fast Bulk Stock, Color & Row Tools -->
               <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; background: #ffffff; border: 1px solid var(--color-border); border-radius: 20px; padding: 2px 4px;">
                   <input type="number" v-model.number="bulkStockValue" min="0" placeholder="Stock" style="width: 60px; border: none; outline: none; font-size: 0.8rem; text-align: center; padding: 4px;" />
                   <button type="button" class="btn btn--sm btn--secondary" @click="applyBulkStock" style="border-radius: 16px; height: 28px; padding: 0 8px; font-size: 0.75rem;">
                     Apply Stock
+                  </button>
+                </div>
+                <div v-if="form.variants.length > 1" style="display: flex; align-items: center; background: #ffffff; border: 1px solid var(--color-border); border-radius: 20px; padding: 2px 6px;">
+                  <select v-model="bulkColorValue" style="border: none; outline: none; font-size: 0.8rem; padding: 4px; background: transparent; cursor: pointer; max-width: 120px; color: var(--color-text-primary);">
+                    <option value="" disabled>Bulk Color...</option>
+                    <option v-for="c in activeColors" :key="c.id || c.name" :value="c.name">{{ c.name }}</option>
+                  </select>
+                  <button type="button" class="btn btn--sm btn--secondary" @click="applyBulkColor" :disabled="!bulkColorValue" style="border-radius: 16px; height: 28px; padding: 0 8px; font-size: 0.75rem;">
+                    Apply to All
                   </button>
                 </div>
                 <button type="button" class="btn btn--secondary btn--sm" @click="addVariantRow" style="height: 34px; border-radius: 17px; padding: 0 1rem;">
@@ -763,11 +772,11 @@
 
             <!-- Compact Spreadsheet Table -->
             <div v-else class="table-container" style="background: #ffffff; border: 1px solid var(--color-border); border-radius: 10px; overflow-x: auto; box-shadow: var(--shadow-sm);">
-              <table class="table" style="margin-bottom: 0; min-width: 720px;">
+              <table class="table" style="margin-bottom: 0; min-width: 760px;">
                 <thead>
                   <tr style="background: #f8fafc;">
                     <th style="width: 40px; text-align: center;">#</th>
-                    <th style="width: 170px;">Color</th>
+                    <th style="width: 210px;">Color</th>
                     <th style="width: 120px;">Size</th>
                     <th>SKU Code *</th>
                     <th style="width: 110px;">Stock *</th>
@@ -783,17 +792,72 @@
                       {{ index + 1 }}
                     </td>
 
-                    <!-- Color Column -->
+                    <!-- Color Column: Color Swatch + Choose Dropdown / Custom -->
                     <td>
-                      <div style="display: flex; align-items: center; gap: 0.4rem;">
-                        <input type="color" v-model="v.color_code" style="width: 24px; height: 24px; border: none; border-radius: 50%; cursor: pointer; padding: 0;" />
-                        <input 
-                          type="text" 
-                          v-model="v.color" 
-                          placeholder="e.g. Maroon" 
-                          class="form-input" 
-                          style="height: 34px; font-size: 0.82rem; padding: 0.25rem 0.5rem;" 
-                        />
+                      <div style="display: flex; align-items: center; gap: 0.45rem;">
+                        <!-- Color Swatch & Native Hex Picker -->
+                        <div 
+                          class="variant-color-swatch-wrapper"
+                          :title="'Color Code: ' + (v.color_code || '#D4AF37') + ' (Click to pick hex code)'"
+                        >
+                          <input 
+                            type="color" 
+                            v-model="v.color_code" 
+                            @input="onSwatchColorInput(v)"
+                            class="variant-color-native-picker" 
+                          />
+                          <span 
+                            class="variant-color-swatch-preview"
+                            :style="{ backgroundColor: v.color_code || '#D4AF37' }"
+                          ></span>
+                        </div>
+
+                        <!-- Dropdown Select or Custom Text Input -->
+                        <div v-if="!v.is_custom_color" style="flex: 1; min-width: 0;">
+                          <select 
+                            :value="getVariantColorSelectValue(v)" 
+                            @change="onVariantColorSelectChange($event, v)"
+                            class="form-select variant-color-select" 
+                            style="height: 34px; font-size: 0.82rem; padding: 0.25rem 1.6rem 0.25rem 0.5rem; width: 100%; border-radius: 6px;"
+                          >
+                            <option value="" disabled>Choose Color...</option>
+                            <option 
+                              v-for="c in activeColors" 
+                              :key="c.id || c.name" 
+                              :value="c.name"
+                            >
+                              {{ c.name }}
+                            </option>
+                            <option 
+                              v-if="v.color && !isColorInActiveList(v.color)" 
+                              :value="v.color"
+                            >
+                              {{ v.color }} (Custom)
+                            </option>
+                            <option value="__custom__">✏️ Custom Color...</option>
+                          </select>
+                        </div>
+
+                        <!-- Custom Name Text Input -->
+                        <div v-else style="display: flex; align-items: center; gap: 0.25rem; flex: 1; min-width: 0;">
+                          <input 
+                            type="text" 
+                            v-model="v.color" 
+                            @input="onCustomColorInput(v)"
+                            placeholder="Color name" 
+                            class="form-input" 
+                            style="height: 34px; font-size: 0.82rem; padding: 0.25rem 0.5rem; width: 100%; border-radius: 6px;" 
+                          />
+                          <button 
+                            type="button" 
+                            class="btn btn--secondary btn--sm" 
+                            @click="switchToColorSelect(v)" 
+                            title="Choose from color dropdown"
+                            style="height: 34px; width: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 6px; font-size: 0.8rem;"
+                          >
+                            📋
+                          </button>
+                        </div>
                       </div>
                     </td>
 
@@ -802,6 +866,7 @@
                       <input 
                         type="text" 
                         v-model="v.size" 
+                        list="variantSizeDatalist"
                         placeholder="e.g. 34-37" 
                         class="form-input" 
                         style="height: 34px; font-size: 0.82rem; padding: 0.25rem 0.5rem; text-align: center; font-weight: 500;" 
@@ -870,6 +935,11 @@
                 </tbody>
               </table>
             </div>
+
+            <!-- Size Suggestions Datalist -->
+            <datalist id="variantSizeDatalist">
+              <option v-for="s in currentSizeGroupSizes" :key="s.id || s.name" :value="s.name">{{ s.name }}</option>
+            </datalist>
           </div>
 
           <!-- Step 3 Navigation Footer -->
@@ -1679,16 +1749,23 @@ function handleTaxCategoryChange() {
 }
 
 const presetColors = [
-  { name: 'Maroon', code: '#6b1124' },
-  { name: 'Mustard Gold', code: '#d4af37' },
-  { name: 'Bottle Green', code: '#14532d' },
-  { name: 'Black', code: '#18181b' },
-  { name: 'Navy Blue', code: '#1e3a8a' },
-  { name: 'Rani Pink', code: '#db2777' },
-  { name: 'Kasavu Cream', code: '#fff8e7' },
-  { name: 'Royal Purple', code: '#581c87' },
-  { name: 'Peacock Teal', code: '#0f766e' },
-  { name: 'Ruby Red', code: '#b91c1c' },
+  { name: 'Crimson Maroon', code: '#6B1124' },
+  { name: 'Mustard Gold', code: '#D4AF37' },
+  { name: 'Chilli Red', code: '#C41E3A' },
+  { name: 'Bottle Green', code: '#14532D' },
+  { name: 'Jet Black', code: '#18181B' },
+  { name: 'Navy Blue', code: '#1E3A8A' },
+  { name: 'Rani Pink', code: '#DB2777' },
+  { name: 'Kasavu Cream', code: '#FFF8E7' },
+  { name: 'Royal Purple', code: '#581C87' },
+  { name: 'Peacock Teal', code: '#0F766E' },
+  { name: 'Ruby Red', code: '#B91C1C' },
+  { name: 'Olive Green', code: '#4D7C0F' },
+  { name: 'Rust Orange', code: '#C2410C' },
+  { name: 'Pastel Peach', code: '#FDBA74' },
+  { name: 'Silver Grey', code: '#94A3B8' },
+  { name: 'Maroon', code: '#6B1124' },
+  { name: 'Black', code: '#18181B' },
 ];
 
 const presetSizes = [
@@ -1726,6 +1803,7 @@ const selectedSizes = ref([]);
 const defaultStockAmount = ref(10);
 const matrixSkuPrefix = ref('STR-BLOUSE');
 const bulkStockValue = ref(10);
+const bulkColorValue = ref('');
 
 // Quick Add Color Modal State
 const showQuickColorModal = ref(false);
@@ -2271,6 +2349,65 @@ function applyBulkStock() {
   form.value.variants.forEach(v => {
     v.stock_quantity = bulkStockValue.value;
   });
+}
+
+function applyBulkColor() {
+  if (!bulkColorValue.value) return;
+  const match = activeColors.value.find(c => c.name.toLowerCase() === bulkColorValue.value.toLowerCase());
+  form.value.variants.forEach(v => {
+    v.color = bulkColorValue.value;
+    v.is_custom_color = false;
+    if (match && match.code) {
+      v.color_code = match.code;
+    }
+  });
+}
+
+function isColorInActiveList(colorName) {
+  if (!colorName) return false;
+  return activeColors.value.some(c => c.name.toLowerCase() === colorName.trim().toLowerCase());
+}
+
+function getVariantColorSelectValue(v) {
+  if (!v.color) return '';
+  const match = activeColors.value.find(c => c.name.toLowerCase() === v.color.trim().toLowerCase());
+  if (match) return match.name;
+  return v.color;
+}
+
+function onVariantColorSelectChange(event, v) {
+  const val = event.target.value;
+  if (val === '__custom__') {
+    v.is_custom_color = true;
+    return;
+  }
+  v.color = val;
+  v.is_custom_color = false;
+  const match = activeColors.value.find(c => c.name.toLowerCase() === val.toLowerCase());
+  if (match && match.code) {
+    v.color_code = match.code;
+  }
+}
+
+function switchToColorSelect(v) {
+  v.is_custom_color = false;
+}
+
+function onCustomColorInput(v) {
+  if (!v.color) return;
+  const match = activeColors.value.find(c => c.name.toLowerCase() === v.color.trim().toLowerCase());
+  if (match && match.code) {
+    v.color_code = match.code;
+  }
+}
+
+function onSwatchColorInput(v) {
+  if (!v.color && v.color_code) {
+    const match = activeColors.value.find(c => c.code.toLowerCase() === v.color_code.toLowerCase());
+    if (match) {
+      v.color = match.name;
+    }
+  }
 }
 
 function clearAllVariants() {
@@ -3122,5 +3259,58 @@ async function submitForm(requireFullValidation = true) {
   border-color: var(--color-primary) !important;
   box-shadow: 0 2px 6px rgba(91, 22, 58, 0.22);
   font-weight: 600;
+}
+
+/* Variant Table Color Chooser & Swatch */
+.variant-color-swatch-wrapper {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.variant-color-swatch-wrapper:hover {
+  transform: scale(1.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  border-color: var(--color-primary);
+}
+
+.variant-color-native-picker {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.variant-color-swatch-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: 5px;
+}
+
+.variant-color-select {
+  cursor: pointer;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.variant-color-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(91, 22, 58, 0.15);
 }
 </style>

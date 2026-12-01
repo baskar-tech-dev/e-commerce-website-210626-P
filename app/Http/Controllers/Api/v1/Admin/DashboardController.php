@@ -307,7 +307,7 @@ class DashboardController extends Controller
                 $prod = $productsMap->get($item->product_id);
                 $imageUrl = null;
                 if ($prod) {
-                    $imageUrl = $prod->primary_image_url ?? $prod->images->first()?->url ?? null;
+                    $imageUrl = $prod->primary_image_url ?? \App\Support\CdnUrl::resolve($prod->images->first()?->url);
                 }
                 return [
                     'product_id' => $item->product_id,

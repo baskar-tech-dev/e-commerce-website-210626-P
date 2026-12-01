@@ -44,7 +44,7 @@ return [
 
     'ims' => [
         'api_key' => env('IMS_API_KEY'),
-        'cdn_url' => env('IMS_CDN_URL') ?: env('APP_URL'),
+        'cdn_url' => env('IMS_CDN_URL') ?: env('CDN_URL') ?: env('APP_URL'),
     ],
 
 ];

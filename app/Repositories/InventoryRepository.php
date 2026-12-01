@@ -320,7 +320,7 @@ class InventoryRepository implements InventoryRepositoryInterface
                 'sku' => $primarySku,
                 'category_id' => $product->category_id,
                 'category_name' => $product->category?->name ?? 'Uncategorized',
-                'primary_image_url' => $primaryImage?->url ?? $primaryImage?->image_path ?? null,
+                'primary_image_url' => \App\Support\CdnUrl::resolve($primaryImage?->url ?? $primaryImage?->image_path),
                 'stock_qty' => $totalStock,
                 'order_qty' => $totalOrder,
                 'avail_qty' => $totalAvail,

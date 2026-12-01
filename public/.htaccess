@@ -40,3 +40,14 @@
     php_value max_execution_time 300
     php_value max_input_time 300
 </IfModule>
+
+# CDN headers for product & storage images (CORS + 1-year immutable cache)
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase Request_URI "^/storage/.*\.(webp|jpe?g|png|gif|avif|svg)$" IS_CDN_IMAGE
+</IfModule>
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*" env=IS_CDN_IMAGE
+    Header set Access-Control-Allow-Methods "GET, HEAD, OPTIONS" env=IS_CDN_IMAGE
+    Header set Cross-Origin-Resource-Policy "cross-origin" env=IS_CDN_IMAGE
+    Header set Cache-Control "public, max-age=31536000, immutable" env=IS_CDN_IMAGE
+</IfModule>

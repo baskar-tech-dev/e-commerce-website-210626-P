@@ -26,10 +26,11 @@ class ColorAndSizeSeeder extends Seeder
             ['name' => 'Royal Purple', 'code' => '#581C87', 'sort_order' => 8],
             ['name' => 'Peacock Teal', 'code' => '#0F766E', 'sort_order' => 9],
             ['name' => 'Ruby Red', 'code' => '#B91C1C', 'sort_order' => 10],
-            ['name' => 'Olive Green', 'code' => '#4D7C0F', 'sort_order' => 11],
-            ['name' => 'Rust Orange', 'code' => '#C2410C', 'sort_order' => 12],
-            ['name' => 'Pastel Peach', 'code' => '#FDBA74', 'sort_order' => 13],
-            ['name' => 'Silver Grey', 'code' => '#94A3B8', 'sort_order' => 14],
+            ['name' => 'Chilli Red', 'code' => '#C41E3A', 'sort_order' => 11],
+            ['name' => 'Olive Green', 'code' => '#4D7C0F', 'sort_order' => 12],
+            ['name' => 'Rust Orange', 'code' => '#C2410C', 'sort_order' => 13],
+            ['name' => 'Pastel Peach', 'code' => '#FDBA74', 'sort_order' => 14],
+            ['name' => 'Silver Grey', 'code' => '#94A3B8', 'sort_order' => 15],
         ];
 
         foreach ($colors as $c) {

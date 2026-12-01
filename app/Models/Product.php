@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 use App\Models\Traits\Auditable;
+use App\Support\CdnUrl;
 
 class Product extends Model
 {
@@ -291,20 +292,20 @@ class Product extends Model
     }
 
     /**
-     * Primary cover image URL.
+     * Primary cover image URL (resolved as a full CDN URL).
      */
     public function getPrimaryImageUrlAttribute(): ?string
     {
         if ($this->relationLoaded('images')) {
             if ($this->images && $this->images->isNotEmpty()) {
                 $primary = $this->images->firstWhere('is_primary', true) ?? $this->images->first();
-                return $primary?->url ?? $primary?->image_path;
+                return CdnUrl::resolve($primary?->url ?? $primary?->image_path);
             }
             return null;
         }
 
         $primary = $this->images()->where('is_primary', true)->first() ?? $this->images()->first();
-        return $primary?->url ?? $primary?->image_path;
+        return CdnUrl::resolve($primary?->url ?? $primary?->image_path);
     }
 
     /**

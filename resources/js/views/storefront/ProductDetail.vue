@@ -2723,6 +2723,140 @@ onUnmounted(() => {
   border-radius: 6px;
 }
 
+@media (max-width: 768px) {
+  .bought-together-section {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border-radius: 12px;
+  }
+
+  .bought-together-section .section-header-wrap {
+    margin-bottom: 0.85rem;
+  }
+
+  .bought-together-title {
+    font-size: 1.25rem;
+  }
+
+  .bought-together-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .bought-together-card {
+    gap: 0.85rem;
+  }
+
+  .bought-together-items-wrap {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.35rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .bought-together-items-wrap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bundle-plus-connector {
+    width: 22px;
+    height: 22px;
+    align-self: center;
+  }
+
+  .bundle-plus-connector svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .bundle-item-card {
+    flex: 1 1 0;
+    min-width: 108px;
+    max-width: none;
+    padding: 0.45rem;
+    gap: 0.3rem;
+    border-radius: 10px;
+  }
+
+  .bundle-item-checkbox {
+    font-size: 0.65rem;
+    gap: 4px;
+  }
+
+  .custom-checkbox {
+    width: 13px;
+    height: 13px;
+  }
+
+  .bundle-tag-main {
+    font-size: 0.56rem;
+    padding: 1px 5px;
+  }
+
+  .bundle-img-wrap {
+    aspect-ratio: 4/5;
+    border-radius: 6px;
+  }
+
+  .bundle-product-name {
+    font-size: 0.7rem;
+    line-height: 1.25;
+    -webkit-line-clamp: 1;
+  }
+
+  .bundle-variant-tag {
+    font-size: 0.6rem;
+    padding: 1px 4px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bundle-select-input {
+    font-size: 0.65rem;
+    padding: 2px 4px;
+  }
+
+  .bundle-price-row {
+    gap: 4px;
+    margin-top: 1px;
+  }
+
+  .bundle-price-current {
+    font-size: 0.78rem;
+  }
+
+  .bundle-price-old {
+    font-size: 0.62rem;
+  }
+
+  .bundle-action-box {
+    padding: 0.85rem;
+    gap: 0.65rem;
+    border-radius: 10px;
+  }
+
+  .bundle-total-price {
+    font-size: 1.35rem;
+  }
+
+  .bundle-total-mrp {
+    font-size: 0.8rem;
+  }
+
+  .bundle-savings-badge {
+    font-size: 0.7rem;
+  }
+
+  .btn-add-bundle {
+    min-height: 48px;
+    font-size: 0.85rem;
+  }
+}
+
 /* ==========================================================================
    More Products For You (Curated Grid) Styles
    ========================================================================== */

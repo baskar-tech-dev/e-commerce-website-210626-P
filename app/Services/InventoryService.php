@@ -325,7 +325,7 @@ class InventoryService
                 'name' => $product->name,
                 'slug' => $product->slug,
                 'category_name' => $product->category?->name ?? 'Uncategorized',
-                'primary_image_url' => $primaryImage?->url ?? $primaryImage?->thumbnail_url ?? null,
+                'primary_image_url' => \App\Support\CdnUrl::resolve($primaryImage?->url ?? $primaryImage?->thumbnail_url),
                 'total_stock' => (int) $variants->sum('stock_quantity'),
                 'total_reserved' => (int) $variants->sum('reserved_quantity'),
                 'variants_count' => $variants->count(),

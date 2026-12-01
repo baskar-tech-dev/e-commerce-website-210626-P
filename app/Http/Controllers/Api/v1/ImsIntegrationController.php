@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+use App\Support\CdnUrl;
+
 class ImsIntegrationController extends Controller
 {
     /**
@@ -584,24 +586,13 @@ class ImsIntegrationController extends Controller
             ];
         })->values() : collect();
 
-        $cdnBase = config('services.ims.cdn_url') ?? env('IMS_CDN_URL') ?? env('APP_URL') ?? url('/');
-        $cdnBase = rtrim($cdnBase, '/');
+        $imsCdnBase = config('services.ims.cdn_url');
 
-        $toCdnUrl = function (?string $path) use ($cdnBase): ?string {
-            if (! $path) {
-                return null;
-            }
-            if (Str::startsWith($path, ['http://', 'https://', '//'])) {
-                return $path;
-            }
-            return $cdnBase . '/' . ltrim($path, '/');
-        };
-
-        $images = $product->images ? $product->images->map(function ($img) use ($toCdnUrl) {
+        $images = $product->images ? $product->images->map(function ($img) use ($imsCdnBase) {
             return [
                 'id' => $img->id,
-                'url' => $toCdnUrl($img->url),
-                'thumbnail_url' => $toCdnUrl($img->thumbnail_url),
+                'url' => CdnUrl::resolve($img->url, $imsCdnBase),
+                'thumbnail_url' => CdnUrl::resolve($img->thumbnail_url, $imsCdnBase),
                 'is_primary' => (bool) $img->is_primary,
             ];
         })->values() : collect();
@@ -622,7 +613,7 @@ class ImsIntegrationController extends Controller
             }
         }
 
-        $primaryImageUrl = $toCdnUrl($product->primary_image_url);
+        $primaryImageUrl = CdnUrl::resolve($product->primary_image_url, $imsCdnBase);
         if (! $primaryImageUrl && $images->isNotEmpty()) {
             $primaryImageUrl = $images->first()['url'];
         }
