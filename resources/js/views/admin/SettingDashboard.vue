@@ -3737,6 +3737,17 @@
                             <span style="font-size: 0.75rem; color: #6E1F3A; font-weight: 600; background: #FDF2F8; padding: 2px 8px; border-radius: 6px;">Shared Image 1</span>
                         </div>
 
+                        <!-- Section 1 Enable / Disable Toggle -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                                <input type="checkbox" v-model="festivalForm.hero_section_enabled" style="width: 18px; height: 18px; accent-color: #6E1F3A; cursor: pointer;" />
+                                <span style="font-weight: 700; color: #6E1F3A; font-size: 0.9rem;">Enable Festive Styling on Hero Section</span>
+                            </label>
+                            <span style="font-size: 0.75rem; color: #64748b;">Controls custom hero banners, overlay tint, badge & ornaments</span>
+                        </div>
+
+                        <div v-if="festivalForm.hero_section_enabled" style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+
                         <!-- Desktop & Mobile Uploaders Grid -->
                         <div class="responsive-grid-1-2" style="gap: var(--spacing-md);">
                             
@@ -3831,6 +3842,11 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
+
+                        <div v-else style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; color: #64748b;">
+                            ⚪ Hero section will display standard banners, badge tagline, and no ornaments even when Festival Mode is active.
+                        </div>
                     </div>
 
                     <!-- Block 3: Section 2 - Section Header ("New Arrivals") -->
@@ -3839,7 +3855,17 @@
                             <span>✨ Section 2: Section Headers & Dividers</span>
                             <span style="font-size: 0.75rem; color: #6E1F3A; font-weight: 600; background: #FDF2F8; padding: 2px 8px; border-radius: 6px;">Shared Image 2</span>
                         </div>
-                        <div class="responsive-grid-1-2" style="gap: var(--spacing-md);">
+
+                        <!-- Section 2 Enable / Disable Toggle -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                                <input type="checkbox" v-model="festivalForm.section_headers_enabled" style="width: 18px; height: 18px; accent-color: #6E1F3A; cursor: pointer;" />
+                                <span style="font-weight: 700; color: #6E1F3A; font-size: 0.9rem;">Enable Festive Styling on Section Headers & Dividers</span>
+                            </label>
+                            <span style="font-size: 0.75rem; color: #64748b;">Controls festive section taglines and divider motifs</span>
+                        </div>
+
+                        <div v-if="festivalForm.section_headers_enabled" class="responsive-grid-1-2" style="gap: var(--spacing-md);">
                             <div class="form-group">
                                 <label class="form-label">Section Tagline Text</label>
                                 <input type="text" v-model="festivalForm.section_header_tag" class="form-input" placeholder="e.g. FRESH OFF THE RUNWAY • FESTIVE EDIT" />
@@ -3854,6 +3880,10 @@
                                 </select>
                                 <span class="text-muted" style="font-size: 0.75rem;">Emblem centered on the gold-gradient divider lines.</span>
                             </div>
+                        </div>
+
+                        <div v-else style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; color: #64748b;">
+                            ⚪ Section headers and dividers will display the default standard titles and diamond motif even when Festival Mode is active.
                         </div>
                     </div>
 
@@ -5846,6 +5876,7 @@ const festivalForm = ref({
     is_enabled: false,
     festival_key: 'diwali',
     festival_name: 'Diwali Grand Celebration',
+    hero_section_enabled: true,
     hero_desktop_image: '',
     hero_mobile_image: '',
     hero_overlay_opacity: 0.2,
@@ -5855,6 +5886,7 @@ const festivalForm = ref({
     splash_greeting: 'Wishing You a Joyous Festive Season',
     splash_style: 'maroon_gold',
     header_badge_text: 'FESTIVAL & WEDDING SPECIAL',
+    section_headers_enabled: true,
     section_header_tag: 'FRESH OFF THE RUNWAY • FESTIVE EDIT',
     section_header_motif: 'diya',
     product_badges_enabled: true,

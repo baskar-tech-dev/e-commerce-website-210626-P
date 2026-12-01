@@ -18,6 +18,7 @@ export const useFestivalStore = defineStore('festival', {
       isEnabled: cached.is_enabled !== undefined ? Boolean(cached.is_enabled) : false,
       festivalKey: cached.festival_key || 'diwali',
       festivalName: cached.festival_name || 'Diwali Grand Celebration',
+      heroSectionEnabled: cached.hero_section_enabled !== undefined ? Boolean(cached.hero_section_enabled) : true,
       heroDesktopImage: cached.hero_desktop_image || '',
       heroMobileImage: cached.hero_mobile_image || '',
       heroOverlayOpacity: typeof cached.hero_overlay_opacity === 'number' ? cached.hero_overlay_opacity : 0.2,
@@ -27,6 +28,7 @@ export const useFestivalStore = defineStore('festival', {
       splashGreeting: cached.splash_greeting || 'Wishing You a Joyous Festive Season',
       splashStyle: cached.splash_style || 'maroon_gold',
       headerBadgeText: cached.header_badge_text || 'FESTIVAL & WEDDING SPECIAL',
+      sectionHeadersEnabled: cached.section_headers_enabled !== undefined ? Boolean(cached.section_headers_enabled) : true,
       sectionHeaderTag: cached.section_header_tag || 'FRESH OFF THE RUNWAY • FESTIVE EDIT',
       sectionHeaderMotif: cached.section_header_motif || 'diya',
       productBadgesEnabled: cached.product_badges_enabled !== undefined ? Boolean(cached.product_badges_enabled) : true,
@@ -46,7 +48,9 @@ export const useFestivalStore = defineStore('festival', {
 
   getters: {
     isFestivalActive: (state) => Boolean(state.isEnabled),
-    hasOrnaments: (state) => Boolean(state.isEnabled && state.ornamentsEnabled),
+    hasHeroSection: (state) => Boolean(state.isEnabled && state.heroSectionEnabled),
+    hasOrnaments: (state) => Boolean(state.isEnabled && state.heroSectionEnabled && state.ornamentsEnabled),
+    hasSectionHeaders: (state) => Boolean(state.isEnabled && state.sectionHeadersEnabled),
     isProductBadgeFestive: (state) => Boolean(state.isEnabled && state.productBadgesEnabled),
   },
 
@@ -56,6 +60,7 @@ export const useFestivalStore = defineStore('festival', {
       if (d.is_enabled !== undefined) this.isEnabled = Boolean(d.is_enabled);
       if (d.festival_key) this.festivalKey = d.festival_key;
       if (d.festival_name) this.festivalName = d.festival_name;
+      if (d.hero_section_enabled !== undefined) this.heroSectionEnabled = Boolean(d.hero_section_enabled);
       if (d.hero_desktop_image !== undefined) this.heroDesktopImage = d.hero_desktop_image;
       if (d.hero_mobile_image !== undefined) this.heroMobileImage = d.hero_mobile_image;
       if (d.hero_overlay_opacity !== undefined) this.heroOverlayOpacity = d.hero_overlay_opacity;
@@ -65,6 +70,7 @@ export const useFestivalStore = defineStore('festival', {
       if (d.splash_greeting !== undefined) this.splashGreeting = d.splash_greeting;
       if (d.splash_style !== undefined) this.splashStyle = d.splash_style;
       if (d.header_badge_text !== undefined) this.headerBadgeText = d.header_badge_text;
+      if (d.section_headers_enabled !== undefined) this.sectionHeadersEnabled = Boolean(d.section_headers_enabled);
       if (d.section_header_tag !== undefined) this.sectionHeaderTag = d.section_header_tag;
       if (d.section_header_motif !== undefined) this.sectionHeaderMotif = d.section_header_motif;
       if (d.product_badges_enabled !== undefined) this.productBadgesEnabled = Boolean(d.product_badges_enabled);
@@ -83,6 +89,7 @@ export const useFestivalStore = defineStore('festival', {
           is_enabled: this.isEnabled,
           festival_key: this.festivalKey,
           festival_name: this.festivalName,
+          hero_section_enabled: this.heroSectionEnabled,
           hero_desktop_image: this.heroDesktopImage,
           hero_mobile_image: this.heroMobileImage,
           hero_overlay_opacity: this.heroOverlayOpacity,
@@ -92,6 +99,7 @@ export const useFestivalStore = defineStore('festival', {
           splash_greeting: this.splashGreeting,
           splash_style: this.splashStyle,
           header_badge_text: this.headerBadgeText,
+          section_headers_enabled: this.sectionHeadersEnabled,
           section_header_tag: this.sectionHeaderTag,
           section_header_motif: this.sectionHeaderMotif,
           product_badges_enabled: this.productBadgesEnabled,

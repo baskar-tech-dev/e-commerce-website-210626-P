@@ -3,12 +3,12 @@
     <!-- 4. Hero Carousel Section -->
     <section 
       class="hero-section" 
-      :class="{ 'hero-section--festive': festivalStore.isFestivalActive }"
+      :class="{ 'hero-section--festive': festivalStore.hasHeroSection }"
       :style="heroSectionBackgroundStyle"
     >
       <!-- Festive Background Overlay Tint -->
       <div 
-        v-if="festivalStore.isFestivalActive && hasHeroBackgroundImage"
+        v-if="festivalStore.hasHeroSection && hasHeroBackgroundImage"
         class="festive-hero-overlay"
         :style="{ opacity: festivalStore.heroOverlayOpacity }"
       ></div>
@@ -76,7 +76,7 @@
             </div>
             
             <div class="hero-content">
-              <span class="hero-tag">{{ festivalStore.isFestivalActive && festivalStore.headerBadgeText ? festivalStore.headerBadgeText : slide.tag }}</span>
+              <span class="hero-tag">{{ festivalStore.hasHeroSection && festivalStore.headerBadgeText ? festivalStore.headerBadgeText : slide.tag }}</span>
               <h2 class="hero-script">{{ slide.script }} <span class="heart-icon">♡</span></h2>
               <h1 class="hero-title" v-html="slide.title"></h1>
               <p class="hero-desc">{{ slide.desc }}</p>
@@ -118,13 +118,13 @@
 
     <!-- 5. Featured Collection Section -->
     <section class="section featured-collection-section">
-      <div class="section-header text-center" :class="{ 'section-header--festive': festivalStore.isFestivalActive }">
-        <span class="section-tag">{{ festivalStore.isFestivalActive ? '✦ Festive Collection ✦' : 'Curated For You' }}</span>
+      <div class="section-header text-center" :class="{ 'section-header--festive': festivalStore.hasSectionHeaders }">
+        <span class="section-tag">{{ festivalStore.hasSectionHeaders ? '✦ Festive Collection ✦' : 'Curated For You' }}</span>
         <h2 class="section-title">Featured Collection</h2>
         <div class="header-line">
           <span class="line"></span>
-          <span v-if="festivalStore.isFestivalActive && festivalStore.sectionHeaderMotif === 'diya'" class="festive-motif flame-glow">🪔</span>
-          <span v-else-if="festivalStore.isFestivalActive && festivalStore.sectionHeaderMotif === 'sparkle'" class="festive-motif">✨</span>
+          <span v-if="festivalStore.hasSectionHeaders && festivalStore.sectionHeaderMotif === 'diya'" class="festive-motif flame-glow">🪔</span>
+          <span v-else-if="festivalStore.hasSectionHeaders && festivalStore.sectionHeaderMotif === 'sparkle'" class="festive-motif">✨</span>
           <span v-else class="diamond">♦</span>
           <span class="line"></span>
         </div>
@@ -135,7 +135,7 @@
             v-for="product in visibleFeaturedProducts" 
             :key="product.id" 
             class="product-card"
-            :class="{ 'card-sold-out': isProductSoldOut(product), 'product-card--festive': festivalStore.isFestivalActive }"
+            :class="{ 'card-sold-out': isProductSoldOut(product), 'product-card--festive': festivalStore.isProductBadgeFestive }"
           >
             <span v-if="isProductSoldOut(product)" class="product-tag badge-sold-out">SOLD OUT</span>
             <span v-else-if="isProductLowStock(product)" class="product-tag badge-low-stock">⚡ ONLY FEW LEFT</span>
@@ -249,13 +249,13 @@
 
     <!-- 7. New Arrivals Section -->
     <section class="section new-arrivals-section">
-      <div class="section-header text-center" :class="{ 'section-header--festive': festivalStore.isFestivalActive }">
-        <span class="section-tag">{{ festivalStore.isFestivalActive && festivalStore.sectionHeaderTag ? festivalStore.sectionHeaderTag : 'Fresh Off The Runway' }}</span>
+      <div class="section-header text-center" :class="{ 'section-header--festive': festivalStore.hasSectionHeaders }">
+        <span class="section-tag">{{ festivalStore.hasSectionHeaders && festivalStore.sectionHeaderTag ? festivalStore.sectionHeaderTag : 'Fresh Off The Runway' }}</span>
         <h2 class="section-title">New Arrivals</h2>
         <div class="header-line">
           <span class="line"></span>
-          <span v-if="festivalStore.isFestivalActive && festivalStore.sectionHeaderMotif === 'diya'" class="festive-motif flame-glow">🪔</span>
-          <span v-else-if="festivalStore.isFestivalActive && festivalStore.sectionHeaderMotif === 'sparkle'" class="festive-motif">✨</span>
+          <span v-if="festivalStore.hasSectionHeaders && festivalStore.sectionHeaderMotif === 'diya'" class="festive-motif flame-glow">🪔</span>
+          <span v-else-if="festivalStore.hasSectionHeaders && festivalStore.sectionHeaderMotif === 'sparkle'" class="festive-motif">✨</span>
           <span v-else class="diamond">♦</span>
           <span class="line"></span>
         </div>
@@ -266,7 +266,7 @@
             v-for="product in visibleNewArrivalsProducts" 
             :key="product.id" 
             class="product-card"
-            :class="{ 'card-sold-out': isProductSoldOut(product), 'product-card--festive': festivalStore.isFestivalActive }"
+            :class="{ 'card-sold-out': isProductSoldOut(product), 'product-card--festive': festivalStore.isProductBadgeFestive }"
           >
             <span v-if="isProductSoldOut(product)" class="product-tag badge-sold-out">SOLD OUT</span>
             <span v-else-if="isProductLowStock(product)" class="product-tag badge-low-stock">⚡ ONLY FEW LEFT</span>
@@ -1249,7 +1249,7 @@ const updateScreenSize = () => {
 };
 
 const hasHeroBackgroundImage = computed(() => {
-  if (!festivalStore.isFestivalActive) return false;
+  if (!festivalStore.hasHeroSection) return false;
   return Boolean(
     (isMobileScreen.value && festivalStore.heroMobileImage) || 
     festivalStore.heroDesktopImage
@@ -1257,7 +1257,7 @@ const hasHeroBackgroundImage = computed(() => {
 });
 
 const heroSectionBackgroundStyle = computed(() => {
-  if (!festivalStore.isFestivalActive) return {};
+  if (!festivalStore.hasHeroSection) return {};
   const bgImg = (isMobileScreen.value && festivalStore.heroMobileImage) 
     ? festivalStore.heroMobileImage 
     : (festivalStore.heroDesktopImage || '');

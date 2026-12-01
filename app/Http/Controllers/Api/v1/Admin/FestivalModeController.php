@@ -22,6 +22,7 @@ class FestivalModeController extends Controller
             'is_enabled' => (bool) Setting::get('is_enabled', self::GROUP, false),
             'festival_key' => Setting::get('festival_key', self::GROUP, 'diwali'),
             'festival_name' => Setting::get('festival_name', self::GROUP, 'Diwali Grand Celebration'),
+            'hero_section_enabled' => (bool) Setting::get('hero_section_enabled', self::GROUP, true),
             'hero_desktop_image' => Setting::get('hero_desktop_image', self::GROUP, ''),
             'hero_mobile_image' => Setting::get('hero_mobile_image', self::GROUP, ''),
             'hero_overlay_opacity' => (float) Setting::get('hero_overlay_opacity', self::GROUP, 0.2),
@@ -31,6 +32,7 @@ class FestivalModeController extends Controller
             'splash_greeting' => Setting::get('splash_greeting', self::GROUP, 'Wishing You a Joyous Festive Season'),
             'splash_style' => Setting::get('splash_style', self::GROUP, 'maroon_gold'),
             'header_badge_text' => Setting::get('header_badge_text', self::GROUP, 'FESTIVAL & WEDDING SPECIAL'),
+            'section_headers_enabled' => (bool) Setting::get('section_headers_enabled', self::GROUP, true),
             'section_header_tag' => Setting::get('section_header_tag', self::GROUP, 'FRESH OFF THE RUNWAY • FESTIVE EDIT'),
             'section_header_motif' => Setting::get('section_header_motif', self::GROUP, 'diya'),
             'product_badges_enabled' => (bool) Setting::get('product_badges_enabled', self::GROUP, true),
@@ -60,6 +62,7 @@ class FestivalModeController extends Controller
             'is_enabled' => 'required|boolean',
             'festival_key' => 'nullable|string|max:50',
             'festival_name' => 'nullable|string|max:100',
+            'hero_section_enabled' => 'nullable|boolean',
             'hero_desktop_image' => 'nullable|string|max:1000',
             'hero_mobile_image' => 'nullable|string|max:1000',
             'hero_overlay_opacity' => 'nullable|numeric|min:0|max:1',
@@ -69,6 +72,7 @@ class FestivalModeController extends Controller
             'splash_greeting' => 'nullable|string|max:200',
             'splash_style' => 'nullable|string|max:50',
             'header_badge_text' => 'nullable|string|max:100',
+            'section_headers_enabled' => 'nullable|boolean',
             'section_header_tag' => 'nullable|string|max:100',
             'section_header_motif' => 'nullable|string|max:50',
             'product_badges_enabled' => 'nullable|boolean',
@@ -90,6 +94,9 @@ class FestivalModeController extends Controller
         }
         if (array_key_exists('festival_name', $validated)) {
             Setting::set('festival_name', $validated['festival_name'] ?? '', self::GROUP, 'text');
+        }
+        if (array_key_exists('hero_section_enabled', $validated)) {
+            Setting::set('hero_section_enabled', (bool) ($validated['hero_section_enabled'] ?? true), self::GROUP, 'boolean');
         }
         if (array_key_exists('hero_desktop_image', $validated)) {
             Setting::set('hero_desktop_image', $validated['hero_desktop_image'] ?? '', self::GROUP, 'text');
@@ -117,6 +124,9 @@ class FestivalModeController extends Controller
         }
         if (array_key_exists('header_badge_text', $validated)) {
             Setting::set('header_badge_text', $validated['header_badge_text'] ?? 'FESTIVAL & WEDDING SPECIAL', self::GROUP, 'text');
+        }
+        if (array_key_exists('section_headers_enabled', $validated)) {
+            Setting::set('section_headers_enabled', (bool) ($validated['section_headers_enabled'] ?? true), self::GROUP, 'boolean');
         }
         if (array_key_exists('section_header_tag', $validated)) {
             Setting::set('section_header_tag', $validated['section_header_tag'] ?? 'FRESH OFF THE RUNWAY • FESTIVE EDIT', self::GROUP, 'text');

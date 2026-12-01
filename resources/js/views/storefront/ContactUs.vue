@@ -215,14 +215,6 @@
               Visit our flagship boutique, design weaving studio, and wholesale experience centers across Tamil Nadu.
             </p>
           </div>
-          <button 
-            v-if="canManageBranches" 
-            @click="openBranchEditModal" 
-            type="button" 
-            class="btn-branch-action"
-          >
-            ✏️ Update Branch Addresses
-          </button>
         </div>
 
         <div class="branch-boxes-container">
@@ -296,14 +288,6 @@
                   class="contact-btn contact-btn--primary"
                 >
                   🗺️ Open in Google Maps ↗
-                </a>
-                <a 
-                  :href="getDirectionsUrl(branch)" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  class="contact-btn contact-btn--secondary"
-                >
-                  🚗 Get Directions ↗
                 </a>
                 <a 
                   v-if="branch.phone" 
