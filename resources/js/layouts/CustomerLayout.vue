@@ -241,7 +241,15 @@
               </router-link>
               <ul class="dropdown-menu">
                 <li v-for="child in cat.children" :key="child.id">
-                  <router-link :to="`/shop?category_id=${child.id}`">{{ child.name }}</router-link>
+                  <router-link :to="`/shop?category_id=${child.id}`" class="dropdown-item-link">
+                    <img
+                      :src="formatCategoryImageUrl(child.image)"
+                      :alt="child.name"
+                      class="dropdown-item-img"
+                      @error="$event.target.src = '/asset/product-placeholder.jpg'"
+                    />
+                    <span>{{ child.name }}</span>
+                  </router-link>
                 </li>
               </ul>
             </li>
@@ -268,7 +276,7 @@
       </div>
       <nav class="drawer-nav">
         <router-link to="/" class="drawer-nav-link" active-class="active" exact @click="mobileDrawerOpen = false">🏠 Home</router-link>
-        <router-link to="/shop" class="drawer-nav-link" active-class="active" @click="mobileDrawerOpen = false">🛍️ Shop</router-link>
+        <a href="/shop" class="drawer-nav-link" :class="{ active: route.path === '/shop' }" @click.prevent="handleMobileShopClick">🛍️ Shop</a>
         <router-link to="/my-account" class="drawer-nav-link" active-class="active" @click="mobileDrawerOpen = false">👤 My Account</router-link>
         <router-link v-if="authStore.isAdminUser" to="/admin" class="drawer-nav-link admin-btn" @click="mobileDrawerOpen = false">⚙️ Admin Dashboard</router-link>
       </nav>
@@ -284,10 +292,10 @@
         <Home :size="20" class="nav-icon-svg" />
         <span class="nav-text">Home</span>
       </router-link>
-      <router-link to="/shop" class="bottom-nav-item" active-class="active">
+      <a href="/shop" class="bottom-nav-item" :class="{ active: route.path === '/shop' }" @click.prevent="handleMobileShopClick">
         <Store :size="20" class="nav-icon-svg" />
         <span class="nav-text">Shop</span>
-      </router-link>
+      </a>
       <router-link to="/my-account?tab=wishlist" class="bottom-nav-item" active-class="active">
         <div class="cart-icon-wrapper" style="display: flex; flex-direction: column; align-items: center;">
           <Heart :size="20" class="nav-icon-svg" />
@@ -459,6 +467,15 @@ const handleAnnouncementConfig = (config) => {
 const cartCount = ref(0);
 const wishlistCount = ref(0);
 const mobileDrawerOpen = ref(false);
+
+const handleMobileShopClick = () => {
+  mobileDrawerOpen.value = false;
+  if (route.path === '/shop') {
+    window.dispatchEvent(new CustomEvent('open-mobile-categories'));
+  } else {
+    router.push({ path: '/shop', query: { open_categories: '1' } });
+  }
+};
 const searchQuery = ref('');
 const categories = ref([]);
 
@@ -1175,8 +1192,10 @@ onUnmounted(() => {
     transform: translateX(-50%) translateY(0);
 }
 .dropdown-menu li a {
-    display: block;
-    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
     font-size: 0.85rem;
     color: var(--color-text-primary);
     text-decoration: none;
@@ -1185,10 +1204,19 @@ onUnmounted(() => {
     transition: background-color 0.2s, padding-left 0.2s, color 0.2s;
     text-align: left;
 }
+.dropdown-item-img {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--color-border);
+    background-color: var(--blush-bg);
+}
 .dropdown-menu li a:hover {
     background-color: var(--blush-bg);
     color: var(--color-primary);
-    padding-left: 18px;
+    padding-left: 16px;
 }
 .storefront-action-btn .badge {
   position: absolute;

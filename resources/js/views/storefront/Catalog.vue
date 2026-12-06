@@ -568,63 +568,80 @@
           <h3 class="bottom-sheet-title">Explore Categories</h3>
           <button class="bottom-sheet-close-btn" @click="showMobileCategoriesSheet = false">✕</button>
         </div>
-        <div class="bottom-sheet-body" style="padding: 1rem 1.25rem;">
-          <!-- All Categories Option -->
-          <div 
-            class="mobile-cat-card"
-            :class="{ active: !filters.category_id }"
-            @click="selectMobileCategory('')"
-            style="margin-bottom: 0.75rem;"
-          >
-            <div class="mobile-cat-icon">🛍️</div>
-            <div class="mobile-cat-info">
-              <strong class="mobile-cat-name">All Collections</strong>
-              <span class="mobile-cat-sub">View all sarees, blouses & ensembles</span>
-            </div>
-            <span v-if="!filters.category_id" class="mobile-cat-check">✓</span>
-          </div>
-
-          <!-- List of categories -->
-          <div class="mobile-categories-list">
+        <div class="bottom-sheet-body" style="padding: 1rem 1.15rem;">
+          <!-- Categories with Subcategories -->
+          <div class="mobile-categories-sections">
             <div 
-              v-for="cat in categories" 
-              :key="cat.id" 
-              class="mobile-cat-group"
+              v-for="cat in categories.filter(c => c.children && c.children.length)" 
+              :key="'group-' + cat.id" 
+              class="mobile-cat-section"
             >
-              <div 
-                class="mobile-cat-card"
+              <h4 
+                class="mobile-cat-section-title"
                 :class="{ active: filters.category_id == cat.id }"
                 @click="selectMobileCategory(cat.id)"
               >
-                <img 
-                  v-if="cat.image" 
-                  :src="cat.image" 
-                  class="mobile-cat-img" 
-                  :alt="cat.name"
-                  loading="lazy"
-                  @error="$event.target.src = '/asset/product-placeholder.jpg'"
-                />
-                <div v-else class="mobile-cat-icon">{{ cat.icon || '👗' }}</div>
-                
-                <div class="mobile-cat-info">
-                  <strong class="mobile-cat-name">{{ cat.name }}</strong>
-                  <span v-if="cat.children && cat.children.length" class="mobile-cat-sub">{{ cat.children.length }} subcategories</span>
-                </div>
-                <span v-if="filters.category_id == cat.id" class="mobile-cat-check">✓</span>
-              </div>
-
-              <!-- Subcategories Pills if available -->
-              <div v-if="cat.children && cat.children.length" class="mobile-subcat-pills">
-                <button
-                  v-for="sub in cat.children"
+                {{ cat.name }}
+              </h4>
+              <div class="mobile-categories-grid">
+                <div 
+                  v-for="sub in cat.children" 
                   :key="sub.id"
-                  type="button"
-                  class="mobile-subcat-pill-btn"
-                  :class="{ active: filters.category_id == sub.id }"
                   @click="selectMobileCategory(sub.id)"
+                  class="subcategory-bubble-item mobile-grid-card"
+                  :class="{ active: filters.category_id == sub.id }"
+                  :title="sub.name"
                 >
-                  {{ sub.name }}
-                </button>
+                  <div class="bubble-image-wrap" :class="{ active: filters.category_id == sub.id }">
+                    <img 
+                      :src="sub.image || '/asset/product-placeholder.jpg'" 
+                      class="bubble-image" 
+                      :alt="sub.name"
+                      loading="lazy"
+                      @error="$event.target.src = '/asset/product-placeholder.jpg'"
+                    />
+                  </div>
+                  <div class="bubble-label-viewport">
+                    <div class="bubble-label-track">
+                      <span class="bubble-label" :class="{ active: filters.category_id == sub.id }">{{ sub.name }}</span>
+                      <span class="bubble-label" :class="{ active: filters.category_id == sub.id }" aria-hidden="true">{{ sub.name }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Standalone Categories -->
+            <div 
+              v-if="categories.some(c => !c.children || !c.children.length)"
+              class="mobile-cat-section"
+            >
+              <h4 class="mobile-cat-section-title">More Categories</h4>
+              <div class="mobile-categories-grid">
+                <div 
+                  v-for="cat in categories.filter(c => !c.children || !c.children.length)" 
+                  :key="cat.id"
+                  @click="selectMobileCategory(cat.id)"
+                  class="subcategory-bubble-item mobile-grid-card"
+                  :class="{ active: filters.category_id == cat.id }"
+                  :title="cat.name"
+                >
+                  <div class="bubble-image-wrap" :class="{ active: filters.category_id == cat.id }">
+                    <img 
+                      :src="cat.image || '/asset/product-placeholder.jpg'" 
+                      class="bubble-image" 
+                      :alt="cat.name"
+                      loading="lazy"
+                      @error="$event.target.src = '/asset/product-placeholder.jpg'"
+                    />
+                  </div>
+                  <div class="bubble-label-viewport">
+                    <div class="bubble-label-track">
+                      <span class="bubble-label" :class="{ active: filters.category_id == cat.id }">{{ cat.name }}</span>
+                      <span class="bubble-label" :class="{ active: filters.category_id == cat.id }" aria-hidden="true">{{ cat.name }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -725,7 +742,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { 
@@ -1029,6 +1046,9 @@ watch(
     if (newQuery.search) {
       filters.value.search = newQuery.search;
     }
+    if (newQuery.open_categories && window.innerWidth <= 768) {
+      showMobileCategoriesSheet.value = true;
+    }
     fetchProducts(1);
   },
   { immediate: true }
@@ -1264,6 +1284,10 @@ const compareProduct = (prod) => {
   alert('⚖️ Added ' + prod.name + ' to compare list!');
 };
 
+const handleOpenMobileCategoriesEvent = () => {
+  showMobileCategoriesSheet.value = true;
+};
+
 onMounted(() => {
   document.title = "Shop - Maya Sree Fashion";
   const metaDescription = document.querySelector('meta[name="description"]');
@@ -1272,6 +1296,11 @@ onMounted(() => {
   }
   fetchFilterMetadata();
   loadWishlist();
+  window.addEventListener('open-mobile-categories', handleOpenMobileCategoriesEvent);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('open-mobile-categories', handleOpenMobileCategoriesEvent);
 });
 </script>
 
@@ -2624,113 +2653,38 @@ onMounted(() => {
 }
 
 /* ============================================================
-   Mobile Categories Bottom Sheet Styles
+   Mobile Categories Bottom Sheet Styles (Desktop Card Parity)
    ============================================================ */
-.mobile-categories-list {
+.mobile-categories-sections {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.15rem;
 }
 
-.mobile-cat-group {
+.mobile-cat-section {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.6rem;
 }
 
-.mobile-cat-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 1rem;
-  background: #ffffff;
-  border: 1.5px solid var(--color-border);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mobile-cat-card:hover,
-.mobile-cat-card.active {
-  border-color: #5B163A;
-  background: #FAF5F0;
-  box-shadow: 0 4px 12px rgba(91, 22, 58, 0.08);
-}
-
-.mobile-cat-img {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--color-border);
-}
-
-.mobile-cat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  background: rgba(91, 22, 58, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  flex-shrink: 0;
-}
-
-.mobile-cat-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-
-.mobile-cat-name {
-  font-size: 0.92rem;
-  color: var(--color-text-primary);
+.mobile-cat-section-title {
+  font-family: var(--font-family-heading);
+  font-size: 1rem;
   font-weight: 700;
-}
-
-.mobile-cat-card.active .mobile-cat-name {
-  color: #5B163A;
-}
-
-.mobile-cat-sub {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.mobile-cat-check {
-  color: #5B163A;
-  font-weight: bold;
-  font-size: 1.1rem;
-}
-
-.mobile-subcat-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-left: 3.5rem;
-  margin-bottom: 0.25rem;
-}
-
-.mobile-subcat-pill-btn {
-  background: #ffffff;
-  border: 1px solid rgba(182, 141, 64, 0.3);
-  color: #554D47;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 14px;
+  color: var(--color-primary);
+  margin: 0;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.mobile-subcat-pill-btn:hover,
-.mobile-subcat-pill-btn.active {
-  background: #5B163A;
-  color: #ffffff;
-  border-color: #5B163A;
+.mobile-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-grid-card {
+  width: 100%;
+  flex: initial;
 }
 
 /* Festival Mode - Product Card Discount Badge */
