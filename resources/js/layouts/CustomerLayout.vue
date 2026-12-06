@@ -1138,21 +1138,22 @@ onUnmounted(() => {
 }
 .dropdown-menu {
     position: absolute;
-    top: calc(100% + 12px);
+    top: calc(100% + 8px);
     left: 50%;
-    transform: translateX(-50%) translateY(10px);
+    transform: translateX(-50%) translateY(8px);
     background-color: #ffffff;
     border-radius: 12px;
     box-shadow: var(--shadow-md);
     border: 1px solid var(--color-border);
-    padding: 16px;
-    min-width: 380px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    padding: 8px;
+    width: max-content;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease;
+    transition: all 0.25s ease;
     z-index: 100;
     list-style: none;
 }
@@ -1175,17 +1176,19 @@ onUnmounted(() => {
 }
 .dropdown-menu li a {
     display: block;
-    padding: 8px 20px;
+    padding: 8px 14px;
     font-size: 0.85rem;
     color: var(--color-text-primary);
     text-decoration: none;
-    transition: background-color 0.2s, padding-left 0.2s;
+    white-space: nowrap;
+    border-radius: 8px;
+    transition: background-color 0.2s, padding-left 0.2s, color 0.2s;
     text-align: left;
 }
 .dropdown-menu li a:hover {
     background-color: var(--blush-bg);
     color: var(--color-primary);
-    padding-left: 25px;
+    padding-left: 18px;
 }
 .storefront-action-btn .badge {
   position: absolute;

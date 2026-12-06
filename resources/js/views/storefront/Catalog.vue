@@ -154,47 +154,6 @@
           </div>
         </div>
 
-        <!-- Fabric Section (Mock) -->
-        <div class="filter-card">
-          <div class="filter-card-header" @click="toggleSection('fabric')">
-            <span class="filter-section-name">Fabric</span>
-            <ChevronUp v-if="openSections.fabric" :size="16" />
-            <ChevronDown v-else :size="16" />
-          </div>
-          <div v-show="openSections.fabric" class="filter-card-body">
-            <div class="filter-options-list">
-              <label class="custom-checkbox-option" v-for="f in ['Kora Silk', 'Cotton Lycra', 'Organza', 'Pure Cotton', 'Georgette']" :key="f">
-                <input type="checkbox" :value="f" v-model="mockFilters.fabric" />
-                <span class="checkbox-indicator"></span>
-                <span class="option-label">{{ f }}</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- Occasion Section -->
-        <div class="filter-card">
-          <div class="filter-card-header" @click="toggleSection('occasion')">
-            <span class="filter-section-name">Occasion</span>
-            <ChevronUp v-if="openSections.occasion" :size="16" />
-            <ChevronDown v-else :size="16" />
-          </div>
-          <div v-show="openSections.occasion" class="filter-card-body">
-            <div class="filter-options-list">
-              <label class="custom-checkbox-option" v-for="occ in ['Bridal', 'Wedding', 'Festive', 'Party Wear', 'Traditional', 'Casual & Daily', 'Workwear']" :key="occ">
-                <input 
-                  type="checkbox" 
-                  :value="occ" 
-                  :checked="filters.occasion === occ"
-                  @change="filters.occasion = (filters.occasion === occ ? '' : occ); fetchProducts(1)" 
-                />
-                <span class="checkbox-indicator"></span>
-                <span class="option-label">{{ occ }}</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
         <!-- Availability Section -->
         <div class="filter-card">
           <div class="filter-card-header" @click="toggleSection('availability')">
@@ -214,30 +173,18 @@
 
       <!-- Main Content: Catalog Grid -->
       <div class="catalog-main-content">
-        <!-- Subcategories Circle Carousel -->
+        <!-- Subcategories Carousel -->
         <div id="subcategories-section" v-if="selectedCategoryWithChildren" class="subcategories-carousel-container">
           <h3 class="section-title-premium">Shop by Subcategory</h3>
           <div class="subcategories-scroll">
-            <!-- Parent "All" Option -->
-            <div 
-              @click="selectSubcategory(selectedCategoryWithChildren.id)"
-              class="subcategory-bubble-item"
-            >
-              <div 
-                class="bubble-image-wrap"
-                :class="{ active: filters.category_id == selectedCategoryWithChildren.id }"
-              >
-                <div class="bubble-icon-all">🛍️</div>
-              </div>
-              <span class="bubble-label" :class="{ active: filters.category_id == selectedCategoryWithChildren.id }">All</span>
-            </div>
-
             <!-- Children Options -->
             <div 
               v-for="sub in selectedCategoryWithChildren.children" 
               :key="sub.id"
               @click="selectSubcategory(sub.id)"
               class="subcategory-bubble-item"
+              :class="{ active: filters.category_id == sub.id }"
+              :title="sub.name"
             >
               <div 
                 class="bubble-image-wrap"
@@ -250,7 +197,12 @@
                   @error="$event.target.src = '/asset/product-placeholder.jpg'"
                 />
               </div>
-              <span class="bubble-label" :class="{ active: filters.category_id == sub.id }">{{ sub.name }}</span>
+              <div class="bubble-label-viewport">
+                <div class="bubble-label-track">
+                  <span class="bubble-label" :class="{ active: filters.category_id == sub.id }">{{ sub.name }}</span>
+                  <span class="bubble-label" :class="{ active: filters.category_id == sub.id }" aria-hidden="true">{{ sub.name }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -566,20 +518,6 @@
             </div>
           </div>
 
-          <!-- Fabric Section (Mock) -->
-          <div class="sheet-filter-group">
-            <div class="sheet-group-header" @click="toggleSection('fabric')">
-              <span>Fabric</span>
-              <span>{{ openSections.fabric ? '−' : '+' }}</span>
-            </div>
-            <div v-show="openSections.fabric" class="sheet-group-body">
-              <label class="sheet-checkbox-label" v-for="f in ['Kora Silk', 'Cotton Lycra', 'Organza', 'Pure Cotton', 'Georgette']" :key="f">
-                <input type="checkbox" :value="f" v-model="mockFilters.fabric" />
-                <span class="option-title-text">{{ f }}</span>
-              </label>
-            </div>
-          </div>
-
           <!-- Availability Section -->
           <div class="sheet-filter-group">
             <div class="sheet-group-header" @click="toggleSection('availability')">
@@ -857,7 +795,6 @@ const rangeTrackStyle = computed(() => {
 const mockFilters = ref({
   size: '',
   color: '',
-  fabric: [],
   inStockOnly: false,
 });
 
@@ -867,7 +804,6 @@ const openSections = ref({
   price: false,
   size: false,
   color: false,
-  fabric: false,
   availability: true,
 });
 
@@ -973,7 +909,11 @@ const selectedCategoryWithChildren = computed(() => {
 });
 
 const selectSubcategory = (subId) => {
-  filters.value.category_id = subId;
+  if (filters.value.category_id == subId && selectedCategoryWithChildren.value) {
+    filters.value.category_id = selectedCategoryWithChildren.value.id;
+  } else {
+    filters.value.category_id = subId;
+  }
   fetchProducts(1);
 };
 
@@ -1061,7 +1001,6 @@ const resetFilters = () => {
   mockFilters.value = {
     size: '',
     color: '',
-    fabric: [],
     inStockOnly: false,
   };
   activeQuickFilter.value = '';
@@ -1592,7 +1531,7 @@ onMounted(() => {
   gap: var(--spacing-lg);
 }
 
-/* Subcategories Circle Navigation */
+/* Subcategories Card Navigation */
 .subcategories-carousel-container {
   padding: 0 4px;
 }
@@ -1602,14 +1541,15 @@ onMounted(() => {
   font-size: 1.15rem;
   color: var(--color-primary);
   font-weight: 700;
-  margin-bottom: var(--spacing-md);
+  margin-bottom: 10px;
 }
 
 .subcategories-scroll {
   display: flex;
-  gap: var(--spacing-md);
+  gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
+  scroll-behavior: smooth;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -1618,42 +1558,81 @@ onMounted(() => {
 }
 
 .subcategory-bubble-item {
-  flex: 0 0 80px;
+  flex: 0 0 108px;
+  width: 108px;
+  min-width: 0;
   text-align: center;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  transition: all 0.25s ease;
+}
+
+.subcategory-bubble-item:hover {
+  border-color: rgba(74, 14, 46, 0.35);
+  box-shadow: var(--shadow-sm);
+}
+
+.subcategory-bubble-item.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(74, 14, 46, 0.12);
 }
 
 .bubble-image-wrap {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
   overflow: hidden;
-  border: 2px solid var(--color-border);
-  transition: all 0.25s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-surface);
+  background-color: var(--blush-bg);
 }
 
-.bubble-image-wrap.active {
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-sm);
-  transform: scale(1.05);
+.bubble-image-wrap.active .bubble-image {
+  transform: scale(1.04);
 }
 
 .bubble-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
 }
 
-.bubble-icon-all {
-  font-size: 1.3rem;
+.bubble-label-viewport {
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+
+.bubble-label-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  width: max-content;
+  will-change: transform;
+  animation: subcategory-text-marquee 11s linear infinite;
+}
+
+.subcategory-bubble-item:hover .bubble-label-track {
+  animation-play-state: paused;
+}
+
+@keyframes subcategory-text-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .bubble-label {
@@ -1661,9 +1640,7 @@ onMounted(() => {
   font-weight: 500;
   color: var(--color-text-secondary);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
+  flex-shrink: 0;
 }
 
 .bubble-label.active {
