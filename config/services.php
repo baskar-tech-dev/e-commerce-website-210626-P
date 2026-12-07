@@ -44,7 +44,9 @@ return [
 
     'ims' => [
         'api_key' => env('IMS_API_KEY'),
+        'api_secret' => env('IMS_API_SECRET'),
         'cdn_url' => env('IMS_CDN_URL') ?: env('CDN_URL') ?: env('APP_URL'),
+        'webhook_url' => env('IMS_WEBHOOK_URL'),
     ],
 
 ];

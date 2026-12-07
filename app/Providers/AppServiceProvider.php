@@ -35,6 +35,13 @@ class AppServiceProvider extends ServiceProvider
         // Subscribe payment activity listener
         \Illuminate\Support\Facades\Event::subscribe(\App\Listeners\LogPaymentActivity::class);
 
+        // Observe master catalog entities for IMS sync_uid generation & webhook events
+        \App\Models\Product::observe(\App\Observers\EcommerceSyncObserver::class);
+        \App\Models\ProductVariant::observe(\App\Observers\EcommerceSyncObserver::class);
+        \App\Models\Category::observe(\App\Observers\EcommerceSyncObserver::class);
+        \App\Models\Color::observe(\App\Observers\EcommerceSyncObserver::class);
+        \App\Models\Size::observe(\App\Observers\EcommerceSyncObserver::class);
+
         // Force HTTPS in production mode, except when accessing locally via localhost/IP
         if (
             config('app.env') === 'production' &&

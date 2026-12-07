@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Color;
 use App\Models\InventoryLedger;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\Size;
+use App\Observers\EcommerceSyncObserver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +40,7 @@ class ImsIntegrationController extends Controller
     }
 
     /**
-     * List active product categories for IMS filtering.
+     * List active product categories for IMS filtering & master sync.
      */
     public function categories(Request $request): JsonResponse
     {
@@ -46,13 +49,203 @@ class ImsIntegrationController extends Controller
         }
 
         $categories = Category::whereNull('deleted_at')
-            ->select('id', 'name', 'slug')
+            ->select('id', 'sync_uid', 'parent_id', 'name', 'slug', 'description', 'is_active', 'sort_order')
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return response()->json([
             'success' => true,
             'data' => $categories,
+        ]);
+    }
+
+    /**
+     * List all color masters for IMS sync.
+     */
+    public function colors(Request $request): JsonResponse
+    {
+        $colors = Color::select('id', 'sync_uid', 'name', 'code', 'is_active', 'sort_order')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $colors,
+        ]);
+    }
+
+    /**
+     * List all size masters for IMS sync.
+     */
+    public function sizes(Request $request): JsonResponse
+    {
+        $sizes = Size::with('sizeGroup:id,name')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'sync_uid' => $s->sync_uid,
+                'name' => $s->name,
+                'code' => $s->code,
+                'size_group' => $s->sizeGroup?->name ?? 'Apparel',
+                'measurement_hint' => $s->measurement_hint,
+                'is_active' => (bool) $s->is_active,
+                'sort_order' => (int) $s->sort_order,
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $sizes,
+        ]);
+    }
+
+    /**
+     * Full verified catalog export (categories, colors, sizes, products, variants, image URLs).
+     */
+    public function catalogSync(Request $request): JsonResponse
+    {
+        $categories = Category::whereNull('deleted_at')
+            ->select('id', 'sync_uid', 'parent_id', 'name', 'slug', 'description', 'is_active', 'sort_order')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $colors = Color::select('id', 'sync_uid', 'name', 'code', 'is_active', 'sort_order')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $sizes = Size::with('sizeGroup:id,name')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'sync_uid' => $s->sync_uid,
+                'name' => $s->name,
+                'code' => $s->code,
+                'size_group' => $s->sizeGroup?->name ?? 'Apparel',
+                'measurement_hint' => $s->measurement_hint,
+                'is_active' => (bool) $s->is_active,
+                'sort_order' => (int) $s->sort_order,
+            ]);
+
+        $products = Product::with([
+            'category:id,sync_uid,name,slug',
+            'variants' => fn ($vq) => $vq->orderBy('sort_order')->orderBy('id'),
+            'images' => fn ($iq) => $iq->orderBy('sort_order')->orderBy('id'),
+        ])->orderBy('id', 'asc')->get()->map(fn ($p) => $this->formatProduct($p));
+
+        $payloadData = [
+            'categories' => $categories,
+            'colors' => $colors,
+            'sizes' => $sizes,
+            'products' => $products,
+        ];
+
+        $transactionId = (string) Str::uuid();
+        $payloadHash = hash('sha256', json_encode($payloadData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        DB::table('sync_transactions')->insert([
+            'transaction_id' => $transactionId,
+            'direction' => 'outbound_catalog',
+            'entity_type' => 'catalog',
+            'records_count' => $products->count(),
+            'payload_hash' => $payloadHash,
+            'status' => 'sent',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'transaction_id' => $transactionId,
+            'payload_hash' => $payloadHash,
+            'counts' => [
+                'categories' => $categories->count(),
+                'colors' => $colors->count(),
+                'sizes' => $sizes->count(),
+                'products' => $products->count(),
+            ],
+            'data' => $payloadData,
+        ]);
+    }
+
+    /**
+     * List unacknowledged pending events for IMS polling fallback.
+     */
+    public function pendingEvents(Request $request): JsonResponse
+    {
+        $events = DB::table('ims_pending_events')
+            ->whereNull('acknowledged_at')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(function ($ev) {
+                $ev->old_payload = $ev->old_payload ? json_decode($ev->old_payload, true) : null;
+                $ev->new_payload = json_decode($ev->new_payload, true);
+                $ev->diff_summary = $ev->diff_summary ? json_decode($ev->diff_summary, true) : null;
+                return $ev;
+            });
+
+        return response()->json([
+            'success' => true,
+            'data' => $events,
+        ]);
+    }
+
+    /**
+     * Acknowledge receipt & hash verification of a sync transaction from IMS.
+     */
+    public function acknowledgeSync(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'transaction_id' => 'required|string|max:64',
+            'payload_hash' => 'nullable|string|max:64',
+            'status' => 'nullable|string|in:verified,failed',
+            'error_message' => 'nullable|string',
+        ]);
+
+        $tx = DB::table('sync_transactions')->where('transaction_id', $validated['transaction_id'])->first();
+        if (! $tx) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sync transaction not found',
+            ], 404);
+        }
+
+        if (! empty($validated['payload_hash']) && ! hash_equals($tx->payload_hash, $validated['payload_hash'])) {
+            DB::table('sync_transactions')->where('transaction_id', $validated['transaction_id'])->update([
+                'status' => 'failed',
+                'error_message' => 'Payload hash mismatch during IMS acknowledgement',
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Payload hash mismatch',
+            ], 422);
+        }
+
+        $status = $validated['status'] ?? 'verified';
+        DB::table('sync_transactions')->where('transaction_id', $validated['transaction_id'])->update([
+            'status' => $status,
+            'verified_at' => $status === 'verified' ? now() : null,
+            'error_message' => $validated['error_message'] ?? null,
+            'updated_at' => now(),
+        ]);
+
+        if ($status === 'verified') {
+            DB::table('ims_pending_events')
+                ->where('transaction_id', $validated['transaction_id'])
+                ->update(['acknowledged_at' => now(), 'updated_at' => now()]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sync transaction acknowledged and verified',
         ]);
     }
 
@@ -510,6 +703,7 @@ class ImsIntegrationController extends Controller
             'items' => 'required|array|min:1',
             'items.*.sku' => 'required|string',
             'items.*.stock_quantity' => 'nullable|integer|min:0',
+            'items.*.delta' => 'nullable|integer',
             'items.*.selling_price' => 'nullable|numeric|min:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
@@ -531,9 +725,11 @@ class ImsIntegrationController extends Controller
                 if (isset($item['selling_price'])) $updates['selling_price'] = $item['selling_price'];
                 if (isset($item['cost_price'])) $updates['cost_price'] = $item['cost_price'];
 
-                if (isset($item['stock_quantity'])) {
+                if (isset($item['stock_quantity']) || isset($item['delta'])) {
                     $oldStock = (int) $variant->stock_quantity;
-                    $newStock = (int) $item['stock_quantity'];
+                    $newStock = isset($item['delta'])
+                        ? max(0, $oldStock + (int) $item['delta'])
+                        : (int) $item['stock_quantity'];
                     $updates['stock_quantity'] = $newStock;
 
                     if ($oldStock !== $newStock) {
@@ -545,7 +741,7 @@ class ImsIntegrationController extends Controller
                             'unit_cost' => $item['cost_price'] ?? $variant->cost_price ?: 0,
                             'stock_before' => $oldStock,
                             'stock_after' => $newStock,
-                            'notes' => 'Batch stock update from IMS',
+                            'notes' => isset($item['delta']) ? 'Local store billing stock sync from IMS' : 'Batch stock update from IMS',
                         ]);
                     }
                 }
@@ -557,8 +753,22 @@ class ImsIntegrationController extends Controller
             }
         });
 
+        $txId = (string) Str::uuid();
+        DB::table('sync_transactions')->insert([
+            'transaction_id' => $txId,
+            'direction' => 'inbound_stock',
+            'entity_type' => 'stock',
+            'records_count' => $updatedCount,
+            'payload_hash' => hash('sha256', json_encode($validated['items'])),
+            'status' => 'verified',
+            'verified_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         return response()->json([
             'success' => true,
+            'transaction_id' => $txId,
             'message' => "Synced {$updatedCount} items successfully",
             'updated_count' => $updatedCount,
             'not_found_skus' => $notFoundSkus,
@@ -573,6 +783,7 @@ class ImsIntegrationController extends Controller
         $variants = $product->variants ? $product->variants->where('deleted_at', null)->map(function ($v) {
             return [
                 'id' => $v->id,
+                'sync_uid' => $v->sync_uid,
                 'sku' => $v->sku,
                 'size' => $v->size,
                 'color' => $v->color,
@@ -620,11 +831,13 @@ class ImsIntegrationController extends Controller
 
         return [
             'id' => $product->id,
+            'sync_uid' => $product->sync_uid ?: $product->uuid,
             'uuid' => $product->uuid,
             'name' => $product->name,
             'slug' => $product->slug,
             'sku' => $primarySku,
             'category_id' => $product->category_id,
+            'category_sync_uid' => $product->category?->sync_uid,
             'category_name' => $product->category ? $product->category->name : 'Uncategorized',
             'description' => $product->description,
             'short_description' => $product->short_description,

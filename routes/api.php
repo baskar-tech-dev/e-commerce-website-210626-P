@@ -333,8 +333,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role', 'throttle:admin_api'
 | Inventory Management System (IMS) Integration API
 |--------------------------------------------------------------------------
 */
-Route::prefix('ims')->group(function () {
+Route::prefix('ims')->middleware('verify.ims')->group(function () {
     Route::get('categories', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'categories']);
+    Route::get('colors', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'colors']);
+    Route::get('sizes', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'sizes']);
+    Route::get('catalog-sync', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'catalogSync']);
+    Route::get('pending-events', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'pendingEvents']);
+    Route::post('sync-ack', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'acknowledgeSync']);
     Route::get('products', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'index']);
     Route::get('products/{id_or_sku}', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'show']);
     Route::put('products/{id_or_sku}', [\App\Http\Controllers\Api\v1\ImsIntegrationController::class, 'update']);
