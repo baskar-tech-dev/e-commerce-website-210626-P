@@ -31,67 +31,12 @@
         </div>
 
         <!-- Global Search Bar (Desktop Only) -->
-        <div class="search-bar-container desktop-only" ref="searchContainerRef">
-          <form class="search-form" @submit.prevent="executeSearch">
-            <input 
-              type="text" 
-              v-model="searchQuery" 
-              placeholder="Search - Trending Blouses, ReadyMade Blouses, Stretchable Blouses..." 
-              class="search-input"
-              @focus="showSuggestions = true"
-            >
-            <button type="submit" class="search-btn"><Search :size="16" /></button>
-          </form>
-
-          <!-- Search Suggestions Dropdown Overlay -->
-          <div v-if="showSuggestions" class="search-suggestions-dropdown">
-            <!-- Top Categories -->
-            <div v-if="suggestionCategories.length > 0" class="suggestions-section">
-              <div class="suggestions-header">
-                <span class="suggestions-icon">🏷️</span>
-                <h4>TOP CATEGORIES</h4>
-              </div>
-              <div class="suggestions-categories-grid">
-                <router-link 
-                  v-for="cat in suggestionCategories" 
-                  :key="cat.id || cat.name" 
-                  :to="cat.link"
-                  class="suggestion-category-tag"
-                  @click="showSuggestions = false"
-                >
-                  <img :src="cat.image" :alt="cat.name" class="suggestion-cat-img" @error="$event.target.src = '/asset/product-placeholder.jpg'">
-                  <span>{{ cat.name }}</span>
-                </router-link>
-              </div>
-            </div>
-
-            <!-- Best Selling Products -->
-            <div class="suggestions-section">
-              <div class="suggestions-header">
-                <span class="suggestions-icon">🔥</span>
-                <h4>BEST SELLING PRODUCTS</h4>
-              </div>
-              <div class="suggestions-products-list">
-                <router-link 
-                  v-for="prod in suggestionProducts" 
-                  :key="prod.id" 
-                  :to="`/products/${prod.uuid}`"
-                  class="suggestion-product-item"
-                  @click="showSuggestions = false"
-                >
-                  <div class="suggestion-prod-img-wrapper">
-                    <img :src="getPrimaryImage(prod)" :alt="prod.name" class="suggestion-prod-img">
-                  </div>
-                  <div class="suggestion-prod-info">
-                    <h5>{{ prod.name }}</h5>
-                    <span class="suggestion-prod-price">₹{{ prod.selling_price }}</span>
-                  </div>
-                  <span class="suggestion-prod-view-link">View ➔</span>
-                </router-link>
-              </div>
-            </div>
-          </div>
-        </div>
+        <StorefrontSearch
+          v-model="searchQuery"
+          :categories="suggestionCategories"
+          :bestseller-products="suggestionProducts"
+          class="desktop-only"
+        />
 
         <!-- Header Action Icons -->
         <div class="header-actions">
@@ -169,66 +114,13 @@
       </div>
 
       <!-- Sticky Mobile Search Bar -->
-      <div class="mobile-search-bar-container mobile-only" ref="searchContainerMobileRef">
-        <form class="search-form mobile-search-form" @submit.prevent="executeSearch">
-          <input 
-            type="text" 
-            v-model="searchQuery" 
-            placeholder="Search - Trending Blouses, ReadyMade Blouses, Stretchable Blouses..." 
-            class="search-input"
-            @focus="showSuggestionsMobile = true"
-          >
-          <button type="submit" class="search-btn"><Search :size="16" /></button>
-        </form>
-
-        <!-- Search Suggestions Dropdown Overlay for Mobile -->
-        <div v-if="showSuggestionsMobile" class="search-suggestions-dropdown search-suggestions-dropdown--mobile">
-          <!-- Top Categories -->
-          <div v-if="suggestionCategories.length > 0" class="suggestions-section">
-            <div class="suggestions-header">
-              <span class="suggestions-icon">🏷️</span>
-              <h4>TOP CATEGORIES</h4>
-            </div>
-            <div class="suggestions-categories-grid">
-              <router-link 
-                v-for="cat in suggestionCategories" 
-                :key="cat.id || cat.name" 
-                :to="cat.link"
-                class="suggestion-category-tag"
-                @click="showSuggestionsMobile = false"
-              >
-                <img :src="cat.image" :alt="cat.name" class="suggestion-cat-img" @error="$event.target.src = '/asset/product-placeholder.jpg'">
-                <span>{{ cat.name }}</span>
-              </router-link>
-            </div>
-          </div>
-
-          <!-- Best Selling Products -->
-          <div class="suggestions-section">
-            <div class="suggestions-header">
-              <span class="suggestions-icon">🔥</span>
-              <h4>BEST SELLING PRODUCTS</h4>
-            </div>
-            <div class="suggestions-products-list">
-              <router-link 
-                v-for="prod in suggestionProducts" 
-                :key="prod.id" 
-                :to="`/products/${prod.uuid}`"
-                class="suggestion-product-item"
-                @click="showSuggestionsMobile = false"
-              >
-                <div class="suggestion-prod-img-wrapper">
-                  <img :src="getPrimaryImage(prod)" :alt="prod.name" class="suggestion-prod-img">
-                </div>
-                <div class="suggestion-prod-info">
-                  <h5>{{ prod.name }}</h5>
-                  <span class="suggestion-prod-price">₹{{ prod.selling_price }}</span>
-                </div>
-                <span class="suggestion-prod-view-link">View ➔</span>
-              </router-link>
-            </div>
-          </div>
-        </div>
+      <div class="mobile-search-bar-container mobile-only">
+        <StorefrontSearch
+          v-model="searchQuery"
+          :categories="suggestionCategories"
+          :bestseller-products="suggestionProducts"
+          :mobile="true"
+        />
       </div>
 
       <!-- Navigation Menu (Desktop Subheader) -->
@@ -414,8 +306,9 @@
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import axios from 'axios';
-import { Search, User, Heart, ShoppingBag, MessageCircle, ChevronDown, Home, Store } from 'lucide-vue-next';
+import { User, Heart, ShoppingBag, MessageCircle, ChevronDown, Home, Store } from 'lucide-vue-next';
 import StorefrontAnnouncementBar from '../components/StorefrontAnnouncementBar.vue';
+import StorefrontSearch from '../components/StorefrontSearch.vue';
 import SplashScreen from '../components/SplashScreen.vue';
 import WelcomeGiftModal from '../components/WelcomeGiftModal.vue';
 import AuthModal from '../components/AuthModal.vue';
@@ -478,11 +371,6 @@ const handleMobileShopClick = () => {
 };
 const searchQuery = ref('');
 const categories = ref([]);
-
-const showSuggestions = ref(false);
-const showSuggestionsMobile = ref(false);
-const searchContainerRef = ref(null);
-const searchContainerMobileRef = ref(null);
 
 const formatCategoryImageUrl = (imagePath) => {
   if (!imagePath || typeof imagePath !== 'string') return '/asset/product-placeholder.jpg';
@@ -549,22 +437,6 @@ const fetchSuggestionProducts = async () => {
   }
 };
 
-const getPrimaryImage = (product) => {
-  if (product.images && product.images.length > 0) {
-    return product.images[0].image_path;
-  }
-  return '/asset/profile/logo.png';
-};
-
-const handleClickOutside = (event) => {
-  if (searchContainerRef.value && !searchContainerRef.value.contains(event.target)) {
-    showSuggestions.value = false;
-  }
-  if (searchContainerMobileRef.value && !searchContainerMobileRef.value.contains(event.target)) {
-    showSuggestionsMobile.value = false;
-  }
-};
-
 const showSplash = ref(false);
 const isInitialLoad = ref(true);
 
@@ -601,12 +473,6 @@ const getWishlistCount = () => {
     wishlistCount.value = items.length;
   } catch (err) {
     wishlistCount.value = 0;
-  }
-};
-
-const executeSearch = () => {
-  if (searchQuery.value.trim()) {
-    router.push({ path: '/shop', query: { search: searchQuery.value } });
   }
 };
 
@@ -654,13 +520,11 @@ onMounted(() => {
   fetchCategories();
   fetchSuggestionProducts();
   window.addEventListener('contextmenu', handleContextMenu);
-  window.addEventListener('click', handleClickOutside);
   window.addEventListener('scroll', handleLayoutScroll, { passive: true });
 });
 
 onUnmounted(() => {
   window.removeEventListener('contextmenu', handleContextMenu);
-  window.removeEventListener('click', handleClickOutside);
   window.removeEventListener('scroll', handleLayoutScroll);
 });
 </script>
@@ -672,7 +536,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   background: var(--cream-bg);
-  color: var(--color-text-primary); 
+  color: var(--color-text-primary);
+  max-width: 100%;
+  overflow-x: clip;
 }
 .storefront-announcement {
   background: var(--color-primary);
@@ -855,207 +721,11 @@ onUnmounted(() => {
     letter-spacing: 4px;
 }
 
-/* Search Bar */
-.search-bar-container {
-    flex: 1;
-    max-width: 440px;
-    margin: 0 var(--spacing-md);
+/* Search Bar container */
+.mobile-search-bar-container {
+    padding: 0 16px var(--spacing-sm) 16px;
+    width: 100%;
     position: relative;
-}
-.search-form {
-    display: flex;
-    align-items: center;
-    border: 1px solid rgba(17, 17, 17, 0.6);
-    border-radius: 30px;
-    padding: 2px 4px;
-    width: 100%;
-    background-color: #FAF5F0 !important;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.search-form:focus-within {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(110, 31, 58, 0.1);
-}
-.search-input {
-    flex: 1;
-    border: none;
-    padding: 6px 14px;
-    font-size: 0.825rem;
-    background: transparent;
-    outline: none;
-    font-family: 'Poppins', sans-serif;
-    color: var(--color-text-primary);
-}
-.search-input::placeholder {
-    color: rgba(73, 59, 84, 0.55);
-    font-size: 0.8rem;
-}
-.search-btn {
-    width: 32px;
-    height: 32px;
-    background: transparent;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-    margin-left: auto;
-    padding: 0 4px 0 0;
-    flex-shrink: 0;
-}
-.search-btn:hover {
-    background: transparent;
-    transform: scale(1.1);
-    opacity: 0.8;
-}
-.search-btn svg {
-    color: #111111;
-    width: 18px;
-    height: 18px;
-}
-
-/* Suggestions dropdown styles */
-.search-suggestions-dropdown {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    width: 100%;
-    background-color: #ffffff;
-    border-radius: 20px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-    padding: 24px;
-    z-index: 1000;
-    border: 1px solid rgba(73, 59, 84, 0.06);
-    animation: slideDownFade 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes slideDownFade {
-    from {
-        opacity: 0;
-        transform: translateY(-8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.suggestions-section {
-    margin-bottom: 24px;
-}
-.suggestions-section:last-child {
-    margin-bottom: 0;
-}
-.suggestions-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 16px;
-    text-align: left;
-}
-.suggestions-icon {
-    font-size: 1rem;
-}
-.suggestions-header h4 {
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--color-primary);
-    letter-spacing: 1.5px;
-    margin: 0;
-}
-.suggestions-categories-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.suggestion-category-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background-color: #FAF8F5;
-    border: 1px solid rgba(212, 175, 55, 0.25);
-    border-radius: 30px;
-    padding: 6px 16px 6px 8px;
-    color: var(--color-primary);
-    text-decoration: none;
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.82rem;
-    font-weight: 600;
-    transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
-}
-.suggestion-category-tag:hover {
-    background-color: #FAF5F0;
-    border-color: var(--color-secondary);
-    transform: translateY(-1px);
-}
-.suggestion-cat-img {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid rgba(212, 175, 55, 0.15);
-}
-.suggestions-products-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.suggestion-product-item {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background-color: #FAF8F5;
-    border: 1px solid rgba(212, 175, 55, 0.15);
-    border-radius: 12px;
-    padding: 10px 16px;
-    text-decoration: none;
-    color: inherit;
-    transition: background-color 0.2s, border-color 0.2s;
-    text-align: left;
-}
-.suggestion-product-item:hover {
-    background-color: #FAF5F0;
-    border-color: var(--color-secondary);
-}
-.suggestion-prod-img-wrapper {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.suggestion-prod-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.suggestion-prod-info {
-    flex: 1;
-}
-.suggestion-prod-info h5 {
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
-    margin: 0 0 2px 0;
-}
-.suggestion-prod-price {
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--color-primary);
-}
-.suggestion-prod-view-link {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #888888;
-    transition: color 0.2s;
-}
-.suggestion-product-item:hover .suggestion-prod-view-link {
-    color: var(--color-primary);
 }
 
 /* Header Actions */
@@ -1617,49 +1287,12 @@ onUnmounted(() => {
     height: 28px;
   }
 
-  /* Sticky search styles inside media query */
+  /* Sticky mobile search container */
   .mobile-search-bar-container {
     padding: 0 16px var(--spacing-sm) 16px;
     width: 100%;
+    box-sizing: border-box;
     position: relative;
-  }
-  .mobile-search-form {
-    display: flex;
-    align-items: center;
-    background-color: #FAF5F0 !important;
-    border: 1px solid rgba(17, 17, 17, 0.6);
-    border-radius: 30px;
-    padding: 2px 4px;
-    width: 100%;
-    height: 38px;
-  }
-  .mobile-search-form .search-btn {
-    width: 30px;
-    height: 30px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-  }
-  .search-suggestions-dropdown--mobile {
-    width: calc(100% - 32px) !important;
-    left: 16px !important;
-    top: 54px !important;
-    max-height: 70vh;
-    overflow-y: auto;
-    padding: 16px !important;
-  }
-  .search-form-icon {
-    color: var(--color-text-secondary);
-    display: flex;
-    align-items: center;
-    padding-left: 8px;
-  }
-  .search-addon-icons {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-right: 8px;
-    color: var(--color-text-secondary);
   }
 }
 

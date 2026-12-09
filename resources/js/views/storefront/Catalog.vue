@@ -1309,6 +1309,8 @@ onUnmounted(() => {
 .catalog-layout {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
 }
 
 .catalog-container {
@@ -1316,6 +1318,8 @@ onUnmounted(() => {
   grid-template-columns: 280px 1fr;
   gap: var(--spacing-xl);
   align-items: start;
+  width: 100%;
+  min-width: 0;
 }
 
 /* Sticky Desktop Sidebar Filters */
@@ -1558,11 +1562,16 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
+  min-width: 0;
+  width: 100%;
 }
 
 /* Subcategories Card Navigation */
 .subcategories-carousel-container {
   padding: 0 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .section-title-premium {
