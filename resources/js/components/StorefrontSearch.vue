@@ -17,8 +17,8 @@
         type="text"
         :value="modelValue"
         class="sf-search__input"
-        placeholder="Search for Blouses, Sarees, T-Shirts and more..."
-        aria-label="Search for Blouses, Sarees, T-Shirts and more"
+        :placeholder="animatedPlaceholder"
+        aria-label="Search for Stretchable, Shimmer, Kalamkari Blouses"
         role="combobox"
         :aria-expanded="isOpen ? 'true' : 'false'"
         :aria-controls="dropdownId"
@@ -273,6 +273,68 @@ const isSearching = ref(false);
 const liveResults = ref([]);
 let searchTimer = null;
 
+const placeholderPhrases = [
+  'Search for Stretchable Blouses...',
+  'Search for Shimmer Blouses...',
+  'Search for Kalamkari Blouses...',
+  'Search for Side Smocked Blouses...',
+  'Search for Silk Cotton Blouses...',
+  'Search for Bridal & Festive Blouses...'
+];
+const animatedPlaceholder = ref(placeholderPhrases[0]);
+let typingTimer = null;
+let phraseIdx = 0;
+let charIdx = 0;
+let isDeleting = false;
+
+const stopTypingAnimation = () => {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+};
+
+const runTypingStep = () => {
+  if (props.modelValue && props.modelValue.length > 0) {
+    stopTypingAnimation();
+    return;
+  }
+  const currentPhrase = placeholderPhrases[phraseIdx];
+  if (!isDeleting) {
+    charIdx = Math.min(charIdx + 1, currentPhrase.length);
+    animatedPlaceholder.value = currentPhrase.slice(0, charIdx) || ' ';
+    if (charIdx === currentPhrase.length) {
+      isDeleting = true;
+      typingTimer = setTimeout(runTypingStep, 1400);
+      return;
+    }
+    typingTimer = setTimeout(runTypingStep, 62);
+  } else {
+    charIdx = Math.max(charIdx - 1, 0);
+    animatedPlaceholder.value = currentPhrase.slice(0, charIdx) || ' ';
+    if (charIdx === 0) {
+      isDeleting = false;
+      phraseIdx = (phraseIdx + 1) % placeholderPhrases.length;
+      typingTimer = setTimeout(runTypingStep, 350);
+      return;
+    }
+    typingTimer = setTimeout(runTypingStep, 32);
+  }
+};
+
+const startTypingAnimation = () => {
+  stopTypingAnimation();
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    animatedPlaceholder.value = 'Search for Stretchable, Shimmer, Kalamkari Blouses...';
+    return;
+  }
+  if (props.modelValue && props.modelValue.length > 0) return;
+  charIdx = 0;
+  isDeleting = false;
+  animatedPlaceholder.value = ' ';
+  typingTimer = setTimeout(runTypingStep, 300);
+};
+
 const dropdownId = computed(() => (props.mobile ? 'sf-search-dropdown-mobile' : 'sf-search-dropdown-desktop'));
 const trendingCategories = computed(() => props.categories.slice(0, 6));
 const hasActiveQuery = computed(() => props.modelValue.trim().length >= 2);
@@ -409,13 +471,26 @@ watch(
   }
 );
 
+watch(
+  () => props.modelValue,
+  (val) => {
+    if (val && val.length > 0) {
+      stopTypingAnimation();
+    } else if (!typingTimer) {
+      startTypingAnimation();
+    }
+  }
+);
+
 onMounted(() => {
   document.addEventListener('click', handleOutsideClick);
+  startTypingAnimation();
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleOutsideClick);
   if (searchTimer) clearTimeout(searchTimer);
+  stopTypingAnimation();
 });
 </script>
 
@@ -423,9 +498,10 @@ onUnmounted(() => {
 .sf-search {
   position: relative;
   width: 100%;
-  flex: 1;
-  max-width: 480px;
-  margin: 0 16px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0 24px;
 }
 
 .sf-search--mobile {
@@ -435,6 +511,8 @@ onUnmounted(() => {
 
 /* Search Input Pill */
 .sf-search__form {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;

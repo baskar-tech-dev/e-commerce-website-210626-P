@@ -505,7 +505,7 @@
 
               <div class="card-details-wrapper">
                 <h4 class="luxury-product-title">
-                  <router-link :to="`/products/${product.uuid}`">{{ product.name }}</router-link>
+                  <router-link :to="`/products/${product.uuid}`" :title="product.name">{{ product.name }}</router-link>
                 </h4>
 
                 <div class="luxury-price-row">
@@ -2244,6 +2244,12 @@ onUnmounted(() => {
   line-height: 1.4;
   color: #2F2A26;
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 2.8em;
 }
 
 .luxury-product-title a {

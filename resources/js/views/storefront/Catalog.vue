@@ -571,6 +571,17 @@
         <div class="bottom-sheet-body" style="padding: 1rem 1.15rem;">
           <!-- Categories with Subcategories -->
           <div class="mobile-categories-sections">
+            <!-- All Categories Option -->
+            <button
+              type="button"
+              class="mobile-all-categories-btn"
+              :class="{ active: !filters.category_id }"
+              @click="selectMobileCategory('')"
+            >
+              <span class="all-cat-label">All Categories</span>
+              <span class="all-cat-sub">View entire collection</span>
+            </button>
+
             <div 
               v-for="cat in categories.filter(c => c.children && c.children.length)" 
               :key="'group-' + cat.id" 
@@ -861,7 +872,18 @@ const openMobileCategoriesSheet = () => {
 const selectMobileCategory = (catId) => {
   filters.value.category_id = catId;
   showMobileCategoriesSheet.value = false;
-  fetchProducts(1);
+  const nextQuery = { ...route.query };
+  delete nextQuery.open_categories;
+  if (catId) {
+    nextQuery.category_id = String(catId);
+  } else {
+    delete nextQuery.category_id;
+  }
+  if (JSON.stringify(nextQuery) !== JSON.stringify(route.query)) {
+    router.replace({ query: nextQuery });
+  } else {
+    fetchProducts(1);
+  }
 };
 
 const sortOptions = [
@@ -1046,8 +1068,13 @@ watch(
     if (newQuery.search) {
       filters.value.search = newQuery.search;
     }
-    if (newQuery.open_categories && window.innerWidth <= 768) {
-      showMobileCategoriesSheet.value = true;
+    if (newQuery.open_categories) {
+      if (window.innerWidth <= 768) {
+        showMobileCategoriesSheet.value = true;
+      }
+      const cleanedQuery = { ...newQuery };
+      delete cleanedQuery.open_categories;
+      router.replace({ query: cleanedQuery });
     }
     fetchProducts(1);
   },
@@ -2668,6 +2695,38 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
+}
+
+.mobile-all-categories-btn {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 175, 55, 0.45);
+  background: #FCFAF7;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobile-all-categories-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.mobile-all-categories-btn .all-cat-label {
+  font-family: var(--font-family-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.mobile-all-categories-btn .all-cat-sub {
+  font-size: 0.75rem;
+  opacity: 0.85;
 }
 
 .mobile-cat-section {

@@ -973,6 +973,14 @@ onUnmounted(() => {
   display: inline-flex;
 }
 
+@media (min-width: 769px) {
+  .storefront-header__container > .sf-search.desktop-only {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
 /* Mobile Bottom Navigation Bar */
 .storefront-bottom-nav {
   display: none;
