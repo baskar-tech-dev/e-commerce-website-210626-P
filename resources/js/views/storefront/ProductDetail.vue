@@ -727,6 +727,9 @@ import ReturnPolicyNotice from '../../components/ReturnPolicyNotice.vue';
 import ReviewSection from '../../components/ReviewSection.vue';
 
 import { useAuthStore } from '../../stores/auth';
+import { useSeo } from '../../composables/useSeo';
+
+const { setSeo, buildCanonicalUrl } = useSeo();
 
 const route = useRoute();
 const router = useRouter();
@@ -1258,12 +1261,67 @@ const fetchDetails = async (id) => {
       trackRecentlyViewed(product.value);
       loadRecentlyViewed();
       loadWishlist();
+
+      // Update dynamic SEO metadata and Product JSON-LD
+      const prod = product.value;
+      const canonical = buildCanonicalUrl(`/products/${prod.uuid}`);
+      const rawDesc = prod.meta_description || prod.short_description || prod.description || `Shop ${prod.name} at Maya Sree Fashion.`;
+      const cleanDesc = String(rawDesc).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 155);
+      const price = Number(prod.min_price || prod.selling_price || 0).toFixed(2);
+      const inStock = Number(prod.total_stock || 0) > 0;
+      const productSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: prod.name,
+        image: [activeImagePath.value || '/asset/profile/logo.png'],
+        description: cleanDesc,
+        sku: prod.uuid,
+        brand: { '@type': 'Brand', name: 'Maya Sree Fashion' },
+        offers: {
+          '@type': 'Offer',
+          url: canonical,
+          priceCurrency: 'INR',
+          price,
+          availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+          itemCondition: 'https://schema.org/NewCondition',
+        },
+      };
+      if (Number(prod.total_reviews) > 0 && Number(prod.avg_rating) > 0) {
+        productSchema.aggregateRating = {
+          '@type': 'AggregateRating',
+          ratingValue: String(prod.avg_rating),
+          reviewCount: Number(prod.total_reviews),
+        };
+      }
+      setSeo({
+        title: prod.meta_title || `${prod.name} | Maya Sree Fashion`,
+        description: cleanDesc,
+        canonical,
+        robots: 'index, follow',
+        ogType: 'product',
+        ogImage: activeImagePath.value || '/asset/profile/logo.png',
+        jsonLd: productSchema,
+      });
     } else {
       product.value = null;
+      setSeo({
+        title: 'Product Not Found | Maya Sree Fashion',
+        description: 'The requested product could not be found on Maya Sree Fashion.',
+        canonical: buildCanonicalUrl(window.location.pathname),
+        robots: 'noindex, nofollow',
+        jsonLd: null,
+      });
     }
   } catch (err) {
     console.error('Failed to query product details:', err);
     product.value = null;
+    setSeo({
+      title: 'Product Not Found | Maya Sree Fashion',
+      description: 'The requested product could not be found on Maya Sree Fashion.',
+      canonical: buildCanonicalUrl(window.location.pathname),
+      robots: 'noindex, nofollow',
+      jsonLd: null,
+    });
   } finally {
     loading.value = false;
   }

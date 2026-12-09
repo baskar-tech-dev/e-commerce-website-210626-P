@@ -756,6 +756,9 @@
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
+import { useSeo } from '../../composables/useSeo';
+
+const { setSeo, buildCanonicalUrl } = useSeo();
 import { 
   Sliders, 
   ArrowUpDown, 
@@ -964,6 +967,58 @@ const debounceSearch = () => {
   }, 350);
 };
 
+const updateCatalogSeo = (pageNum = 1) => {
+  const search = String(filters.value.search || '').trim();
+  const categoryId = filters.value.category_id;
+  const occasion = String(filters.value.occasion || '').trim();
+  const badge = String(filters.value.badge || '').trim();
+
+  let title = 'Shop Ethnic Wear, Sarees & Designer Blouses | Maya Sree Fashion';
+  let description = 'Browse our complete collection of designer blouses, silk sarees, and festive ethnic wear. Filter by category, occasion, and price at Maya Sree Fashion.';
+  let robots = 'index, follow';
+  const allowedKeys = [];
+
+  if (search) {
+    title = `Search results for "${search}" | Maya Sree Fashion`;
+    description = `Explore ethnic wear, sarees, and designer blouses matching "${search}" at Maya Sree Fashion.`;
+    robots = 'noindex, follow';
+  } else if (categoryId) {
+    let matchedCat = categories.value.find(c => String(c.id) === String(categoryId));
+    if (!matchedCat) {
+      for (const parent of categories.value) {
+        matchedCat = parent.children?.find(ch => String(ch.id) === String(categoryId));
+        if (matchedCat) break;
+      }
+    }
+    if (matchedCat) {
+      allowedKeys.push('category_id');
+      title = `${matchedCat.name} | Shop Online | Maya Sree Fashion`;
+      description = `Shop authentic ${matchedCat.name} online at Maya Sree Fashion.`;
+    }
+  } else if (occasion) {
+    allowedKeys.push('occasion');
+    const label = occasion.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    title = `${label} Collection | Maya Sree Fashion`;
+    description = `Shop curated ${label} ethnic wear, sarees, and designer blouses at Maya Sree Fashion.`;
+  } else if (badge) {
+    allowedKeys.push('badge');
+    const label = badge.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    title = `${label} | Maya Sree Fashion`;
+    description = `Explore our ${label} ethnic fashion picks at Maya Sree Fashion.`;
+  }
+
+  if (Number(pageNum) > 1) {
+    allowedKeys.push('page');
+  }
+
+  setSeo({
+    title,
+    description,
+    canonical: buildCanonicalUrl('/shop', { ...filters.value, page: pageNum }, allowedKeys),
+    robots,
+  });
+};
+
 const fetchProducts = async (page = 1) => {
   loading.value = true;
   try {
@@ -985,6 +1040,8 @@ const fetchProducts = async (page = 1) => {
       currentPage.value = response.data.meta.current_page;
       lastPage.value = response.data.meta.last_page;
       totalProducts.value = response.data.meta.total;
+
+      updateCatalogSeo(currentPage.value);
     }
   } catch (err) {
     console.error('Failed to load products:', err);

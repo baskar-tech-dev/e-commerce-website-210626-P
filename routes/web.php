@@ -28,6 +28,10 @@ Route::get('storage/{path}', function (string $path) {
 })->where('path', '.*');
 
 use App\Http\Controllers\Api\v1\AuthController;
+use App\Http\Controllers\SeoController;
+
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -35,6 +39,6 @@ Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
-Route::get('{any}', function () {
-    return view('app');
-})->name('login')->where('any', '.*');
+Route::get('{any}', [SeoController::class, 'spa'])
+    ->name('login')
+    ->where('any', '.*');

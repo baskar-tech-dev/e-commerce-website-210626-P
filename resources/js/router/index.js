@@ -15,6 +15,8 @@ import RefundPolicy from '../views/storefront/RefundPolicy.vue';
 import ShippingPolicy from '../views/storefront/ShippingPolicy.vue';
 import FAQ from '../views/storefront/FAQ.vue';
 import SignIn from '../views/storefront/SignIn.vue';
+import NotFound from '../views/storefront/NotFound.vue';
+import { setSeo, buildCanonicalUrl } from '../composables/useSeo';
 import Dashboard from '../views/admin/Dashboard.vue';
 import CategoryList from '../views/admin/CategoryList.vue';
 import TagList from '../views/admin/TagList.vue';
@@ -61,11 +63,25 @@ const routes = [
         path: '',
         name: 'storefront.home',
         component: Home,
+        meta: {
+          seo: {
+            title: 'Maya Sree Fashion | Premium Ethnic Wear, Sarees & Designer Blouses',
+            description: 'Discover timeless ethnic elegance at Maya Sree Fashion. Shop curated designer blouses, handloom sarees, bridal wear, and festive collections crafted with precision.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'shop',
         name: 'storefront.shop',
         component: Catalog,
+        meta: {
+          seo: {
+            title: 'Shop Ethnic Wear, Sarees & Designer Blouses | Maya Sree Fashion',
+            description: 'Browse our complete collection of designer blouses, silk sarees, and festive ethnic wear. Filter by category, occasion, and price at Maya Sree Fashion.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'products/:uuid',
@@ -76,51 +92,130 @@ const routes = [
         path: 'cart',
         name: 'storefront.cart',
         component: Cart,
+        meta: {
+          seo: {
+            title: 'Shopping Bag | Maya Sree Fashion',
+            robots: 'noindex, nofollow',
+          },
+        },
       },
       {
         path: 'checkout',
         name: 'storefront.checkout',
         component: Checkout,
+        meta: {
+          seo: {
+            title: 'Secure Checkout | Maya Sree Fashion',
+            robots: 'noindex, nofollow',
+          },
+        },
       },
       {
         path: 'my-account',
         name: 'storefront.my_account',
         component: MyAccount,
+        meta: {
+          seo: {
+            title: 'My Account | Maya Sree Fashion',
+            robots: 'noindex, nofollow',
+          },
+        },
       },
       {
         path: 'about-us',
         name: 'storefront.about_us',
         component: AboutUs,
+        meta: {
+          seo: {
+            title: 'About Us | Heritage & Craftsmanship | Maya Sree Fashion',
+            description: 'Learn about Maya Sree Fashion — our heritage, artisan craftsmanship, and commitment to bringing premium modern ethnic fashion to women and families.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'contact-us',
         name: 'storefront.contact_us',
         component: ContactUs,
+        meta: {
+          seo: {
+            title: 'Contact Us | Store Branches & Support | Maya Sree Fashion',
+            description: 'Get in touch with Maya Sree Fashion for order support, bridal styling, wholesale inquiries, and store branch locations.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'privacy-policy',
         name: 'storefront.privacy_policy',
         component: PrivacyPolicy,
+        meta: {
+          seo: {
+            title: 'Privacy Policy | Maya Sree Fashion',
+            description: 'Learn how Maya Sree Fashion collects, protects, and uses your personal information securely.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'terms-conditions',
         name: 'storefront.terms_conditions',
         component: TermsConditions,
+        meta: {
+          seo: {
+            title: 'Terms & Conditions | Maya Sree Fashion',
+            description: 'Read the terms and conditions governing the use of the Maya Sree Fashion online store.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'refund-policy',
         name: 'storefront.refund_policy',
         component: RefundPolicy,
+        meta: {
+          seo: {
+            title: 'Return & Refund Policy | Maya Sree Fashion',
+            description: 'Review our hassle-free return, exchange, and refund policy for online purchases at Maya Sree Fashion.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'shipping-policy',
         name: 'storefront.shipping_policy',
         component: ShippingPolicy,
+        meta: {
+          seo: {
+            title: 'Shipping Policy | Maya Sree Fashion',
+            description: 'Read Maya Sree Fashion shipping timelines, domestic & express delivery charges, and order tracking information.',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'faq',
         name: 'storefront.faq',
         component: FAQ,
+        meta: {
+          seo: {
+            title: 'Frequently Asked Questions | Maya Sree Fashion',
+            description: 'Find answers to common questions about sizing, orders, shipping, returns, and custom ethnic wear at Maya Sree Fashion.',
+            robots: 'index, follow',
+          },
+        },
+      },
+      {
+        path: ':pathMatch(.*)*',
+        name: 'storefront.not_found',
+        component: NotFound,
+        meta: {
+          seo: {
+            title: 'Page Not Found (404) | Maya Sree Fashion',
+            description: 'The page you are looking for could not be found on Maya Sree Fashion.',
+            robots: 'noindex, nofollow',
+          },
+        },
       },
     ]
   },
@@ -128,6 +223,12 @@ const routes = [
     path: '/login',
     name: 'storefront.login',
     component: SignIn,
+    meta: {
+      seo: {
+        title: 'Sign In | Maya Sree Fashion',
+        robots: 'noindex, nofollow',
+      },
+    },
   },
   {
     path: '/sign-in',
@@ -401,7 +502,14 @@ const routes = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/',
+    name: 'global.not_found',
+    component: NotFound,
+    meta: {
+      seo: {
+        title: 'Page Not Found (404) | Maya Sree Fashion',
+        robots: 'noindex, nofollow',
+      },
+    },
   },
 ];
 
@@ -483,6 +591,26 @@ router.beforeEach(async (to, from, next) => {
   }
 
   next();
+});
+
+router.afterEach((to) => {
+  if (to.path.startsWith('/admin')) {
+    setSeo({
+      title: 'Admin Portal | Maya Sree Fashion',
+      description: 'Administrative portal for Maya Sree Fashion.',
+      canonical: buildCanonicalUrl(to.path),
+      robots: 'noindex, nofollow',
+      jsonLd: null,
+    });
+    return;
+  }
+
+  if (to.meta?.seo) {
+    setSeo({
+      ...to.meta.seo,
+      canonical: buildCanonicalUrl(to.path),
+    });
+  }
 });
 
 export default router;
