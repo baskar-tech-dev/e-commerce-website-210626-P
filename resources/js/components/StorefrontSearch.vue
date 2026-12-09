@@ -500,8 +500,8 @@ onUnmounted(() => {
   width: 100%;
   flex: 1 1 auto;
   min-width: 0;
-  max-width: none;
-  margin: 0 24px;
+  max-width: 560px;
+  margin: 0 28px;
 }
 
 .sf-search--mobile {

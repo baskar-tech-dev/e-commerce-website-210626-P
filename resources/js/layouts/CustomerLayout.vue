@@ -974,10 +974,16 @@ onUnmounted(() => {
 }
 
 @media (min-width: 769px) {
+  .storefront-header__container > .brand-logo,
+  .storefront-header__container > .header-actions {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
   .storefront-header__container > .sf-search.desktop-only {
     display: block;
     flex: 1 1 auto;
     min-width: 0;
+    max-width: 560px;
   }
 }
 
