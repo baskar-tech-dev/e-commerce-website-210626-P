@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\v1\Admin\MenuController;
 use App\Http\Controllers\Api\v1\Admin\ColorController;
 use App\Http\Controllers\Api\v1\Admin\SizeGroupController;
 use App\Http\Controllers\Api\v1\Admin\SizeController;
+use App\Http\Controllers\Api\v1\Admin\SkuController;
 use App\Http\Controllers\Api\v1\Admin\StoryImageController;
 use App\Http\Controllers\Api\v1\Admin\FestivalModeController;
 use App\Http\Controllers\Api\v1\StorefrontFestivalController;
@@ -162,6 +163,10 @@ Route::post('payment/webhook', [\App\Http\Controllers\Api\v1\PaymentWebhookContr
 Route::prefix('admin')->middleware(['auth:sanctum', 'role', 'throttle:admin_api'])->group(function () {
     Route::get('menus', [MenuController::class, 'index']);
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
+    Route::get('sku/config', [SkuController::class, 'config']);
+    Route::post('sku/preview', [SkuController::class, 'preview']);
+    Route::get('sku/audit', [SkuController::class, 'audit']);
+    Route::post('sku/standardize', [SkuController::class, 'standardize']);
     
     // Product Management (requires 'manage_products')
     Route::middleware('permission:manage_products')->group(function () {

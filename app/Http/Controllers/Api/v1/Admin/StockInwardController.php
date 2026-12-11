@@ -12,6 +12,7 @@ use App\Models\Factory;
 use App\Models\Color;
 use App\Models\Size;
 use App\Models\InventoryLedger;
+use App\Services\SkuGeneratorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -232,16 +233,14 @@ class StockInwardController extends Controller
                     $variant->save();
                     $stockAfter = $variant->stock_quantity;
                 } else {
-                    // Create new variant
-                    $skuSuffix = strtoupper(Str::slug(($colorName ? $colorName . '-' : '') . ($sizeName ?: 'STD')));
-                    $generatedSku = ($product->sku ?: 'PROD-' . $product->id) . '-' . $skuSuffix;
-
-                    // Ensure unique SKU
-                    $uniqueSku = $generatedSku;
-                    $skuCounter = 1;
-                    while (ProductVariant::where('sku', $uniqueSku)->exists()) {
-                        $uniqueSku = $generatedSku . '-' . $skuCounter++;
-                    }
+                    // Create new variant using store-wide SKU configuration
+                    $skuService = app(SkuGeneratorService::class);
+                    $uniqueSku = $skuService->generateVariantSku([
+                        'category_id' => $product->category_id,
+                        'style_number' => $product->id,
+                        'color' => $colorName ?: null,
+                        'size' => $sizeName,
+                    ]);
 
                     $stockBefore = 0;
                     $variant = ProductVariant::create([

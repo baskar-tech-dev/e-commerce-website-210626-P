@@ -15,6 +15,7 @@ class ProductVariant extends Model
     protected $fillable = [
         'product_id',
         'sku',
+        'old_sku',
         'size',
         'color',
         'color_code',

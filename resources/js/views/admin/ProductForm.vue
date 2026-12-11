@@ -1801,7 +1801,20 @@ const currentSizeGroupSizes = computed(() => {
 const selectedColors = ref([]);
 const selectedSizes = ref([]);
 const defaultStockAmount = ref(10);
-const matrixSkuPrefix = ref('STR-BLOUSE');
+const matrixSkuPrefix = ref('MSF');
+const skuConfig = ref({
+  brand_prefix: 'MSF',
+  separator: '-',
+  pattern: '{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}',
+  style_seq_padding: 4,
+  next_style_seq: 126,
+  category_code_length: 3,
+  color_code_length: 3,
+  fallback_color: 'GEN',
+  fallback_size: 'FS',
+  auto_generate_on_create: true,
+  uppercase: true,
+});
 const bulkStockValue = ref(10);
 const bulkColorValue = ref('');
 
@@ -2140,6 +2153,15 @@ onMounted(async () => {
   colorStore.fetchActiveColors();
   fetchConfiguredBadges();
   fetchConfiguredOccasions();
+  try {
+    const skuRes = await axios.get('/api/admin/sku/config');
+    if (skuRes.data && skuRes.data.success && skuRes.data.data) {
+      skuConfig.value = { ...skuConfig.value, ...skuRes.data.data };
+      matrixSkuPrefix.value = skuConfig.value.brand_prefix || 'MSF';
+    }
+  } catch (_) {
+    // Fallback to default SKU config
+  }
   await sizeStore.fetchActiveSizeGroups();
   if (sizeStore.activeSizeGroups && sizeStore.activeSizeGroups.length > 0 && !selectedSizeGroupId.value) {
     selectedSizeGroupId.value = sizeStore.activeSizeGroups[0].id;
@@ -2245,13 +2267,35 @@ function removeVariantRow(index) {
   });
 }
 
-function generateSKURow(index) {
+async function generateSKURow(index) {
   const v = form.value.variants[index];
-  const prodName = form.value.name ? form.value.name.substring(0, 3).toUpperCase().replace(/[^A-Z]/g, 'STR') : 'STR';
-  const size = v.size ? v.size.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '') : 'ALL';
-  const color = v.color ? v.color.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '') : 'ALL';
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  v.sku = `${prodName}-${color}-${size}-${rand}`;
+  try {
+    const res = await axios.post('/api/admin/sku/preview', {
+      category_id: form.value.category_id || null,
+      style_number: isEdit.value ? Number(route.params.id) : skuConfig.value.next_style_seq,
+      colors: [v.color || ''],
+      sizes: [v.size || ''],
+    });
+    if (res.data && res.data.success && res.data.data && res.data.data.length > 0) {
+      let generated = res.data.data[0].sku;
+      const customPrefix = (matrixSkuPrefix.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const defaultPrefix = (skuConfig.value.brand_prefix || 'MSF').toUpperCase();
+      if (customPrefix && customPrefix !== defaultPrefix && generated.startsWith(defaultPrefix)) {
+        generated = customPrefix + generated.slice(defaultPrefix.length);
+      }
+      v.sku = generated;
+      clearFieldError(`variants.${index}.sku`);
+      return;
+    }
+  } catch (_) {
+    // Fallback below
+  }
+  const sep = skuConfig.value.separator ?? '-';
+  const prefix = (matrixSkuPrefix.value || 'MSF').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const seq = String(isEdit.value ? Number(route.params.id) : (skuConfig.value.next_style_seq || 126)).padStart(skuConfig.value.style_seq_padding || 4, '0');
+  const color = v.color ? v.color.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '') : (skuConfig.value.fallback_color || 'GEN');
+  const size = v.size ? v.size.toUpperCase().replace(/[^A-Z0-9]/g, '') : (skuConfig.value.fallback_size || 'FS');
+  v.sku = [prefix, 'GEN', seq, color, size].join(sep);
   clearFieldError(`variants.${index}.sku`);
 }
 
@@ -2304,7 +2348,7 @@ function clearSelectedChips() {
   selectedSizes.value = [];
 }
 
-function generateSimpleVariants() {
+async function generateSimpleVariants() {
   if (selectedColors.value.length === 0 && selectedSizes.value.length === 0) {
     alert('Please tap at least one Color or Size to generate variants.');
     return;
@@ -2312,15 +2356,43 @@ function generateSimpleVariants() {
 
   const colors = selectedColors.value.length > 0 ? selectedColors.value : [{ name: '', code: '#ffffff' }];
   const sizes = selectedSizes.value.length > 0 ? selectedSizes.value : [''];
-  const prefix = (matrixSkuPrefix.value || 'STR-BLOUSE').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+
+  let previewMap = {};
+  try {
+    const res = await axios.post('/api/admin/sku/preview', {
+      category_id: form.value.category_id || null,
+      style_number: isEdit.value ? Number(route.params.id) : skuConfig.value.next_style_seq,
+      colors: colors.map(c => c.name || ''),
+      sizes: sizes,
+    });
+    if (res.data && res.data.success && Array.isArray(res.data.data)) {
+      res.data.data.forEach(item => {
+        previewMap[`${item.color}__${item.size}`] = item.sku;
+      });
+    }
+  } catch (_) {
+    // Fallback below if preview API fails
+  }
+
+  const sep = skuConfig.value.separator ?? '-';
+  const customPrefix = (matrixSkuPrefix.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const defaultPrefix = (skuConfig.value.brand_prefix || 'MSF').toUpperCase();
+  const seq = String(isEdit.value ? Number(route.params.id) : (skuConfig.value.next_style_seq || 126)).padStart(skuConfig.value.style_seq_padding || 4, '0');
 
   const newVariants = [];
   colors.forEach((c) => {
     sizes.forEach((s) => {
-      const colorPart = c.name ? c.name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '') : 'GEN';
-      const sizePart = s ? s.toUpperCase().replace(/[^A-Z0-9]/g, '') : 'ALL';
-      const rand = Math.floor(100 + Math.random() * 900);
-      const sku = `${prefix}-${colorPart}-${sizePart}-${rand}`;
+      const key = `${c.name || ''}__${s || ''}`;
+      let sku = previewMap[key];
+      if (sku) {
+        if (customPrefix && customPrefix !== defaultPrefix && sku.startsWith(defaultPrefix)) {
+          sku = customPrefix + sku.slice(defaultPrefix.length);
+        }
+      } else {
+        const colorPart = c.name ? c.name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '') : (skuConfig.value.fallback_color || 'GEN');
+        const sizePart = s ? s.toUpperCase().replace(/[^A-Z0-9]/g, '') : (skuConfig.value.fallback_size || 'FS');
+        sku = [customPrefix || defaultPrefix, 'GEN', seq, colorPart, sizePart].join(sep);
+      }
 
       newVariants.push({
         id: null,

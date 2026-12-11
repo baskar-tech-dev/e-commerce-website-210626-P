@@ -61,6 +61,9 @@
                 <span v-else-if="tab === 'occasions'"
                     >🎉 Shop By Occasions</span
                 >
+                <span v-else-if="tab === 'sku'"
+                    >🏷️ SKU Configuration</span
+                >
                 <span v-else-if="tab === 'hero_slides'" style="color: #6E1F3A; font-weight: 700;"
                     >👑 🖼️ Hero Banner Slides</span
                 >
@@ -2952,6 +2955,163 @@
                     </div>
                 </div>
 
+                <!-- TAB 9B: SKU CONFIGURATION & AUDIT -->
+                <div v-if="activeTab === 'sku'" style="min-width: 0; max-width: 100%; overflow: hidden;">
+                    <div class="card-header-title" style="margin-bottom: var(--spacing-xs)">
+                        🏷️ Store-Wide SKU Configuration
+                    </div>
+                    <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-bottom: var(--spacing-lg); line-height: 1.5;">
+                        Configure how product variant SKUs are automatically formatted across Maya Sree Fashion. Default convention: <strong>Brand + Category + Style + Color + Size</strong>.
+                    </p>
+
+                    <!-- Live Preview Card -->
+                    <div style="background: linear-gradient(135deg, #fffdf9 0%, #f9f3e8 100%); border: 1px solid #e6d5b8; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: var(--spacing-lg); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #7a5c2e; font-weight: 600;">
+                                Live SKU Preview (Front-Hook Blouses · Maroon · 34-36)
+                            </div>
+                            <div style="font-family: monospace; font-size: 1.35rem; font-weight: 700; color: #6E1F3A; margin-top: 4px; letter-spacing: 0.04em;">
+                                {{ skuLivePreview }}
+                            </div>
+                        </div>
+                        <div style="font-size: 0.78rem; color: var(--color-text-muted); max-width: 320px;">
+                            Available tokens: <code>{BRAND}</code>, <code>{CAT}</code>, <code>{STYLE}</code>, <code>{COLOR}</code>, <code>{SIZE}</code>
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-lg);">
+                        <div class="form-group">
+                            <label class="form-label">Brand Prefix</label>
+                            <input type="text" v-model="settings.sku.brand_prefix" class="form-input" placeholder="MSF" maxlength="10" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Separator</label>
+                            <select v-model="settings.sku.separator" class="form-input">
+                                <option value="-">Hyphen ( - )</option>
+                                <option value="_">Underscore ( _ )</option>
+                                <option value="">None</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label class="form-label">SKU Pattern</label>
+                            <input type="text" v-model="settings.sku.pattern" class="form-input" placeholder="{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Style Number Padding (Digits)</label>
+                            <input type="number" min="2" max="8" v-model.number="settings.sku.style_seq_padding" class="form-input" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Next Style Sequence #</label>
+                            <input type="number" min="1" v-model.number="settings.sku.next_style_seq" class="form-input" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Category Code Length</label>
+                            <input type="number" min="2" max="6" v-model.number="settings.sku.category_code_length" class="form-input" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Color Code Length</label>
+                            <input type="number" min="2" max="6" v-model.number="settings.sku.color_code_length" class="form-input" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Fallback Color Code</label>
+                            <input type="text" v-model="settings.sku.fallback_color" class="form-input" placeholder="GEN" maxlength="10" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Fallback Size Code</label>
+                            <input type="text" v-model="settings.sku.fallback_size" class="form-input" placeholder="FS" maxlength="10" />
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: var(--spacing-xl);">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+                            <input type="checkbox" v-model="settings.sku.auto_generate_on_create" style="width: 16px; height: 16px; accent-color: #6E1F3A;" />
+                            Auto-generate SKUs on new product / variant creation
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+                            <input type="checkbox" v-model="settings.sku.uppercase" style="width: 16px; height: 16px; accent-color: #6E1F3A;" />
+                            Force UPPERCASE SKUs
+                        </label>
+                    </div>
+
+                    <!-- Read-Only Existing SKU Audit Table -->
+                    <div style="border-top: 1px solid var(--color-border); padding-top: var(--spacing-lg);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: var(--spacing-md);">
+                            <div>
+                                <div class="card-header-title" style="font-size: 1rem; margin-bottom: 2px;">
+                                    📋 Existing SKU List (Read-Only Audit)
+                                </div>
+                                <p style="color: var(--color-text-muted); font-size: 0.82rem; margin: 0;">
+                                    Inspect current variant SKUs alongside recommended standardized SKUs without modifying live records.
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn--secondary" @click="fetchSkuAudit" :disabled="skuAuditLoading" style="min-height: 44px; padding: 0 1rem;">
+                                    {{ skuAuditLoading ? 'Loading...' : '🔍 Load / Refresh List' }}
+                                </button>
+                                <button v-if="skuAuditRows.length > 0" type="button" class="btn btn--primary" @click="downloadSkuAuditCsv" style="min-height: 44px; padding: 0 1rem;">
+                                    ⬇ Download CSV
+                                </button>
+                                <button v-if="skuAuditSummary.legacy > 0" type="button" class="btn btn--primary" @click="applySkuStandardization" :disabled="skuStandardizing" style="min-height: 44px; padding: 0 1rem; background: #6E1F3A;">
+                                    {{ skuStandardizing ? 'Updating...' : `⚡ Standardize ${skuAuditSummary.legacy} Legacy SKUs` }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="skuAuditRows.length > 0" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: var(--spacing-sm);">
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8rem;">
+                                <span style="background: #f3f4f6; padding: 4px 10px; border-radius: 999px; font-weight: 600;">Total: {{ skuAuditSummary.total }}</span>
+                                <span style="background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-weight: 600;">Standardized: {{ skuAuditSummary.standardized }}</span>
+                                <span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 999px; font-weight: 600;">Legacy: {{ skuAuditSummary.legacy }}</span>
+                            </div>
+                            <input
+                                type="text"
+                                v-model="skuAuditSearch"
+                                @keyup.enter="fetchSkuAudit"
+                                class="form-input"
+                                placeholder="Search product, SKU, color, size..."
+                                style="max-width: 260px; height: 38px;"
+                            />
+                        </div>
+
+                        <div v-if="skuAuditRows.length > 0" style="max-height: 360px; overflow: auto; border: 1px solid var(--color-border); border-radius: 8px;">
+                            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+                                <thead style="position: sticky; top: 0; background: #faf7f2; z-index: 1;">
+                                    <tr>
+                                        <th style="text-align: left; padding: 10px;">Product</th>
+                                        <th style="text-align: left; padding: 10px;">Variant</th>
+                                        <th style="text-align: left; padding: 10px;">Current SKU</th>
+                                        <th style="text-align: left; padding: 10px;">Recommended SKU</th>
+                                        <th style="text-align: center; padding: 10px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="row in filteredSkuAuditRows" :key="row.variant_id" style="border-top: 1px solid var(--color-border);">
+                                        <td style="padding: 8px 10px; max-width: 240px;">
+                                            <div style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ row.product_name }}</div>
+                                            <div style="font-size: 0.74rem; color: var(--color-text-muted);">{{ row.category_name }}</div>
+                                        </td>
+                                        <td style="padding: 8px 10px; white-space: nowrap;">{{ row.color }} / {{ row.size }}</td>
+                                        <td style="padding: 8px 10px; font-family: monospace;">{{ row.current_sku }}</td>
+                                        <td style="padding: 8px 10px; font-family: monospace; color: #6E1F3A; font-weight: 600;">{{ row.recommended_sku }}</td>
+                                        <td style="padding: 8px 10px; text-align: center;">
+                                            <span v-if="row.matches_standard" style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;">Standard</span>
+                                            <span v-else style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;">Legacy</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tab 10: Hero Banner Slides (Super Admin Only) -->
                 <div
                     v-if="activeTab === 'hero_slides' && isSuperAdmin"
@@ -4464,6 +4624,7 @@ const availableTabs = computed(() => {
         "reviews",
         "edit_badges",
         "occasions",
+        "sku",
     ];
     if (isSuperAdmin.value) {
         tabs.push("hero_slides");
@@ -4679,6 +4840,19 @@ const settings = ref({
             { id: 'FLORAL_COLLECTION', label: 'Floral Collection', active: true, type: 'badge', badge_name: 'Floral Collection' },
             { id: 'TEMPLE_COLLECTION', label: 'Temple Collection', active: true, type: 'badge', badge_name: 'Temple Collection' }
         ]
+    },
+    sku: {
+        brand_prefix: "MSF",
+        separator: "-",
+        pattern: "{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}",
+        style_seq_padding: 4,
+        next_style_seq: 126,
+        category_code_length: 3,
+        color_code_length: 3,
+        fallback_color: "GEN",
+        fallback_size: "FS",
+        auto_generate_on_create: true,
+        uppercase: true,
     }
 });
 
@@ -5314,6 +5488,31 @@ const fetchSettings = async () => {
                     settings.value.edit_badges.maya_sree_edit_badges = loadedBadges;
                 }
             }
+
+            if (data.sku) {
+                settings.value.sku = {
+                    brand_prefix: data.sku.brand_prefix || "MSF",
+                    separator: data.sku.separator !== undefined ? data.sku.separator : "-",
+                    pattern: data.sku.pattern || "{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}",
+                    style_seq_padding: data.sku.style_seq_padding !== undefined ? Number(data.sku.style_seq_padding) : 4,
+                    next_style_seq: data.sku.next_style_seq !== undefined ? Number(data.sku.next_style_seq) : 126,
+                    category_code_length: data.sku.category_code_length !== undefined ? Number(data.sku.category_code_length) : 3,
+                    color_code_length: data.sku.color_code_length !== undefined ? Number(data.sku.color_code_length) : 3,
+                    fallback_color: data.sku.fallback_color || "GEN",
+                    fallback_size: data.sku.fallback_size || "FS",
+                    auto_generate_on_create: data.sku.auto_generate_on_create !== undefined ? filterBool(data.sku.auto_generate_on_create) : true,
+                    uppercase: data.sku.uppercase !== undefined ? filterBool(data.sku.uppercase) : true,
+                };
+            } else {
+                try {
+                    const skuRes = await axios.get("/api/admin/sku/config");
+                    if (skuRes.data && skuRes.data.success && skuRes.data.data) {
+                        settings.value.sku = { ...settings.value.sku, ...skuRes.data.data };
+                    }
+                } catch (_) {
+                    // Ignore fallback failure
+                }
+            }
         }
     } catch (err) {
         console.error("Failed to load store settings:", err);
@@ -5486,6 +5685,19 @@ const saveSettings = async () => {
                 edit_badges: {
                     maya_sree_edit_badges: settings.value.edit_badges.maya_sree_edit_badges,
                 },
+                sku: {
+                    brand_prefix: (settings.value.sku.brand_prefix || "MSF").trim(),
+                    separator: settings.value.sku.separator ?? "-",
+                    pattern: (settings.value.sku.pattern || "{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}").trim(),
+                    style_seq_padding: Number(settings.value.sku.style_seq_padding || 4),
+                    next_style_seq: Number(settings.value.sku.next_style_seq || 126),
+                    category_code_length: Number(settings.value.sku.category_code_length || 3),
+                    color_code_length: Number(settings.value.sku.color_code_length || 3),
+                    fallback_color: (settings.value.sku.fallback_color || "GEN").trim(),
+                    fallback_size: (settings.value.sku.fallback_size || "FS").trim(),
+                    auto_generate_on_create: settings.value.sku.auto_generate_on_create ? "1" : "0",
+                    uppercase: settings.value.sku.uppercase ? "1" : "0",
+                },
             },
         };
 
@@ -5509,6 +5721,118 @@ const saveSettings = async () => {
         );
     } finally {
         saving.value = false;
+    }
+};
+
+// SKU Live Preview & Read-Only Audit Helpers
+const skuLivePreview = computed(() => {
+    const cfg = settings.value.sku || {};
+    const sep = cfg.separator ?? "-";
+    const pattern = (cfg.pattern || "{BRAND}-{CAT}-{STYLE}-{COLOR}-{SIZE}").replace(/-/g, sep);
+    const pad = Math.max(2, Math.min(8, Number(cfg.style_seq_padding || 4)));
+    const seq = String(Number(cfg.next_style_seq || 126)).padStart(pad, "0");
+    const catLen = Math.max(2, Math.min(6, Number(cfg.category_code_length || 3)));
+    const colLen = Math.max(2, Math.min(6, Number(cfg.color_code_length || 3)));
+
+    const catSample = "FRN".slice(0, catLen).padEnd(catLen, "X");
+    const colSample = "MRN".slice(0, colLen).padEnd(colLen, "X");
+    const brandSample = (cfg.brand_prefix || "MSF").replace(/[^A-Za-z0-9]/g, "");
+
+    let preview = pattern
+        .replace("{BRAND}", brandSample)
+        .replace("{CAT}", catSample)
+        .replace("{STYLE}", seq)
+        .replace("{COLOR}", colSample)
+        .replace("{SIZE}", "3436");
+
+    return cfg.uppercase !== false ? preview.toUpperCase() : preview;
+});
+
+const skuAuditRows = ref([]);
+const skuAuditLoading = ref(false);
+const skuStandardizing = ref(false);
+const skuAuditSearch = ref("");
+const skuAuditSummary = ref({ total: 0, standardized: 0, legacy: 0 });
+
+const filteredSkuAuditRows = computed(() => {
+    const q = skuAuditSearch.value.trim().toLowerCase();
+    if (!q) return skuAuditRows.value;
+    return skuAuditRows.value.filter(
+        (r) =>
+            (r.product_name || "").toLowerCase().includes(q) ||
+            (r.category_name || "").toLowerCase().includes(q) ||
+            (r.current_sku || "").toLowerCase().includes(q) ||
+            (r.recommended_sku || "").toLowerCase().includes(q) ||
+            (r.color || "").toLowerCase().includes(q) ||
+            (r.size || "").toLowerCase().includes(q)
+    );
+});
+
+const fetchSkuAudit = async () => {
+    skuAuditLoading.value = true;
+    try {
+        const res = await axios.get("/api/admin/sku/audit");
+        if (res.data && res.data.success) {
+            skuAuditRows.value = res.data.data || [];
+            skuAuditSummary.value = res.data.summary || { total: 0, standardized: 0, legacy: 0 };
+        }
+    } catch (err) {
+        console.error("Failed to fetch SKU audit:", err);
+        alert("Failed to load existing SKU list.");
+    } finally {
+        skuAuditLoading.value = false;
+    }
+};
+
+const downloadSkuAuditCsv = () => {
+    const headers = ["Variant ID", "Product ID", "Product Name", "Category", "Color", "Size", "Current SKU", "Recommended SKU", "Status"];
+    const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+        headers.join(","),
+        ...filteredSkuAuditRows.value.map((r) =>
+            [
+                r.variant_id,
+                r.product_id,
+                escapeCsv(r.product_name),
+                escapeCsv(r.category_name),
+                escapeCsv(r.color),
+                escapeCsv(r.size),
+                escapeCsv(r.current_sku),
+                escapeCsv(r.recommended_sku),
+                r.matches_standard ? "Standard" : "Legacy",
+            ].join(",")
+        ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `maya_sree_sku_audit_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+};
+
+const applySkuStandardization = async () => {
+    const legacyCount = skuAuditSummary.value.legacy || 0;
+    if (legacyCount === 0) return;
+
+    if (!confirm(`This will save ${legacyCount} existing SKUs into old_sku and update them to the standardized format. Continue?`)) {
+        return;
+    }
+
+    skuStandardizing.value = true;
+    try {
+        const res = await axios.post("/api/admin/sku/standardize");
+        if (res.data && res.data.success) {
+            successMsg.value = `✓ ${res.data.message}`;
+            await fetchSkuAudit();
+            await fetchSettings();
+        }
+    } catch (err) {
+        console.error("Failed to standardize SKUs:", err);
+        alert(err.response?.data?.message || "Failed to standardize SKUs.");
+    } finally {
+        skuStandardizing.value = false;
     }
 };
 

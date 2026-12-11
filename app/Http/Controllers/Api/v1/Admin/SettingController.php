@@ -40,9 +40,9 @@ class SettingController extends Controller
                 $type = null;
                 if ($group === 'announcement' || $group === 'edit_badges' || $key === 'maya_sree_edit_badges' || ($group === 'shipping' && $key === 'state_rates')) {
                     $type = 'json';
-                } elseif (($group === 'welcome_gift' && in_array($key, ['is_enabled', 'diwali_reveal_enabled'])) || ($group === 'email' && in_array($key, ['order_notification_enabled', 'daily_payment_report_enabled'])) || ($group === 'payment' && in_array($key, ['cod_active', 'cashfree_active']))) {
+                } elseif (($group === 'welcome_gift' && in_array($key, ['is_enabled', 'diwali_reveal_enabled'])) || ($group === 'email' && in_array($key, ['order_notification_enabled', 'daily_payment_report_enabled'])) || ($group === 'payment' && in_array($key, ['cod_active', 'cashfree_active'])) || ($group === 'sku' && in_array($key, ['auto_generate_on_create', 'uppercase']))) {
                     $type = 'boolean';
-                } elseif ($group === 'shipping' && in_array($key, ['free_shipping_threshold', 'default_shipping_fee'])) {
+                } elseif (($group === 'shipping' && in_array($key, ['free_shipping_threshold', 'default_shipping_fee'])) || ($group === 'sku' && in_array($key, ['style_seq_padding', 'next_style_seq', 'category_code_length', 'color_code_length']))) {
                     $type = 'number';
                 }
 
