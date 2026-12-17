@@ -25,6 +25,8 @@ class OrderItem extends Model
         'tax_rate',
         'total_price',
         'status',
+        'order_bundle_group_id',
+        'bundle_discount',
     ];
 
     protected $casts = [
@@ -32,6 +34,7 @@ class OrderItem extends Model
         'unit_price' => 'decimal:2',
         'unit_mrp' => 'decimal:2',
         'discount' => 'decimal:2',
+        'bundle_discount' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'total_price' => 'decimal:2',
@@ -178,5 +181,13 @@ class OrderItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /**
+     * Get the promotional bundle group snapshot for this item.
+     */
+    public function bundleGroup(): BelongsTo
+    {
+        return $this->belongsTo(OrderBundleGroup::class, 'order_bundle_group_id');
     }
 }

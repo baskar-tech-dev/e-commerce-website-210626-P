@@ -3227,6 +3227,9 @@
                                         </div>
                                     </td>
                                     <td style="padding: 12px 14px;">
+                                        <div v-if="slide.display_mode === 'image_only'" style="margin-bottom: 4px;">
+                                            <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 700;">🖼️ IMAGE ONLY BANNER</span>
+                                        </div>
                                         <div v-if="slide.tag" style="font-size: 0.72rem; color: #B68D40; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
                                             🏷️ {{ slide.tag }}
                                         </div>
@@ -4391,10 +4394,30 @@
                     <form @submit.prevent="submitHeroSlideModal" style="display: flex; flex-direction: column; flex: 1 1 auto; overflow: hidden; margin: 0;">
                         <div style="padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; scrollbar-width: thin;">
                             
-                            <!-- Main Image (Left) -->
+                            <!-- Display Mode -->
+                            <div class="form-group" style="margin: 0">
+                                <label class="form-label" style="font-weight: bold; margin-bottom: 6px; display: block;">Display Mode</label>
+                                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.85rem; padding: 6px 12px; border: 1px solid #d1c7bd; border-radius: 8px; background: #faf8f5;">
+                                        <input type="radio" value="standard" v-model="heroSlideModal.form.display_mode" />
+                                        <span>Standard (Image + Headline &amp; CTA)</span>
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.85rem; padding: 6px 12px; border: 1px solid #d1c7bd; border-radius: 8px; background: #faf8f5;">
+                                        <input type="radio" value="image_only" v-model="heroSlideModal.form.display_mode" />
+                                        <span>Image-Only Banner (Full-Width Clickable Image)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Main Image (Left / Desktop) -->
                             <div class="form-group" style="margin: 0">
                                 <label class="form-label" style="font-weight: bold; margin-bottom: 4px; display: block;">
-                                    Main Left Card Image *
+                                    {{ heroSlideModal.form.display_mode === 'image_only' ? 'Desktop Banner Image *' : 'Main Left Card Image *' }}
+                                    <span style="font-weight: normal; font-size: 0.75rem; color: #64748b; display: block; margin-top: 2px;">
+                                        {{ heroSlideModal.form.display_mode === 'image_only'
+                                            ? 'Desktop View Recommended Size: 1920 × 650 px (16:5 Wide Landscape, Max 5MB)'
+                                            : 'Recommended Size: 800 × 1000 px (4:5 Portrait, Max 5MB)' }}
+                                    </span>
                                 </label>
                                 <div style="display: flex; gap: 14px; align-items: center; background: #faf8f5; border: 1px dashed #d1c7bd; border-radius: 10px; padding: 12px;">
                                     <div style="width: 70px; height: 95px; flex-shrink: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -4429,10 +4452,53 @@
                                 </div>
                             </div>
 
+                            <!-- Mobile Banner Image (Image-Only Responsive Mode) -->
+                            <div v-if="heroSlideModal.form.display_mode === 'image_only'" class="form-group" style="margin: 0">
+                                <label class="form-label" style="font-weight: bold; margin-bottom: 4px; display: block;">
+                                    Mobile Banner Image (Optional — Responsive Mobile View)
+                                    <span style="font-weight: normal; font-size: 0.75rem; color: #64748b; display: block; margin-top: 2px;">
+                                        Mobile View Recommended Size: 1080 × 1080 px or 1080 × 1350 px (Square / 4:5 Portrait). Falls back to Desktop image if blank.
+                                    </span>
+                                </label>
+                                <div style="display: flex; gap: 14px; align-items: center; background: #faf8f5; border: 1px dashed #d1c7bd; border-radius: 10px; padding: 12px;">
+                                    <div style="width: 70px; height: 70px; flex-shrink: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                                        <img
+                                            v-if="heroSlideModal.form.mobile_image"
+                                            :src="heroSlideModal.form.mobile_image"
+                                            alt="Mobile Preview"
+                                            style="width: 100%; height: 100%; object-fit: cover;"
+                                        />
+                                        <span v-else style="font-size: 1.4rem; color: #cbd5e1;">📱</span>
+                                    </div>
+                                    <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                                        <label class="btn btn--secondary btn--sm" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; width: fit-content;">
+                                            <span>{{ heroSlideModal.uploadingMobile ? 'Uploading...' : '📁 Choose Mobile Image' }}</span>
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                @change="(e) => handleHeroImageUpload(e, 'mobile')"
+                                                style="display: none;"
+                                                :disabled="heroSlideModal.uploadingMobile"
+                                            />
+                                        </label>
+                                        <input
+                                            type="text"
+                                            v-model="heroSlideModal.form.mobile_image"
+                                            class="form-input"
+                                            placeholder="Or enter mobile banner URL (1080×1080 px)"
+                                            style="font-size: 0.82rem; padding: 6px 10px;"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Showcase Image (Right Sub Card) -->
-                            <div class="form-group" style="margin: 0">
+                            <div v-if="heroSlideModal.form.display_mode !== 'image_only'" class="form-group" style="margin: 0">
                                 <label class="form-label" style="font-weight: bold; margin-bottom: 4px; display: block;">
                                     Showcase Sub-Card Image (Optional Close-Up)
+                                    <span style="font-weight: normal; font-size: 0.75rem; color: #64748b; display: block; margin-top: 2px;">
+                                        Recommended Size: 600 × 750 px (4:5 Portrait)
+                                    </span>
                                 </label>
                                 <div style="display: flex; gap: 14px; align-items: center; background: #faf8f5; border: 1px dashed #d1c7bd; border-radius: 10px; padding: 12px;">
                                     <div style="width: 60px; height: 80px; flex-shrink: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -4467,7 +4533,7 @@
                             </div>
 
                             <!-- Tag & Script Subtitle -->
-                            <div class="responsive-grid-1-1" style="gap: 12px;">
+                            <div v-if="heroSlideModal.form.display_mode !== 'image_only'" class="responsive-grid-1-1" style="gap: 12px;">
                                 <div class="form-group" style="margin: 0">
                                     <label class="form-label" style="font-weight: bold;">Badge / Tag Text</label>
                                     <input
@@ -4490,7 +4556,7 @@
                             </div>
 
                             <!-- Headline / Title -->
-                            <div class="form-group" style="margin: 0">
+                            <div v-if="heroSlideModal.form.display_mode !== 'image_only'" class="form-group" style="margin: 0">
                                 <label class="form-label" style="font-weight: bold;">
                                     Headline / Title * <span style="font-weight: normal; font-size: 0.75rem; color: #64748b;">(Use &lt;br&gt; for line break, &lt;span class="highlight"&gt;text&lt;/span&gt; for gold highlight)</span>
                                 </label>
@@ -4499,12 +4565,12 @@
                                     v-model="heroSlideModal.form.title"
                                     class="form-input"
                                     placeholder='e.g. Stretchable Bottle Green Blouse<br><span class="highlight">Peacock & Flute Art</span>'
-                                    required
+                                    :required="heroSlideModal.form.display_mode !== 'image_only'"
                                 />
                             </div>
 
                             <!-- Description -->
-                            <div class="form-group" style="margin: 0">
+                            <div v-if="heroSlideModal.form.display_mode !== 'image_only'" class="form-group" style="margin: 0">
                                 <label class="form-label" style="font-weight: bold;">Description Text</label>
                                 <textarea
                                     v-model="heroSlideModal.form.description"
@@ -4516,7 +4582,7 @@
 
                             <!-- CTA Button & Link -->
                             <div class="responsive-grid-1-1" style="gap: 12px;">
-                                <div class="form-group" style="margin: 0">
+                                <div v-if="heroSlideModal.form.display_mode !== 'image_only'" class="form-group" style="margin: 0">
                                     <label class="form-label" style="font-weight: bold;">Button Text</label>
                                     <input
                                         type="text"
@@ -4527,7 +4593,7 @@
                                 </div>
 
                                 <div class="form-group" style="margin: 0">
-                                    <label class="form-label" style="font-weight: bold;">Button Redirect URL</label>
+                                    <label class="form-label" style="font-weight: bold;">{{ heroSlideModal.form.display_mode === 'image_only' ? 'Banner Click Redirect URL' : 'Button Redirect URL' }}</label>
                                     <input
                                         type="text"
                                         v-model="heroSlideModal.form.button_link"
@@ -5845,13 +5911,16 @@ const heroSlideModal = ref({
     submitting: false,
     uploadingLeft: false,
     uploadingRight: false,
+    uploadingMobile: false,
     form: {
         id: null,
+        display_mode: "standard",
         tag: "",
         script_text: "",
         title: "",
         description: "",
         left_image: "",
+        mobile_image: "",
         right_image: "",
         button_text: "SHOP THIS BLOUSE",
         button_link: "/shop",
@@ -5887,13 +5956,16 @@ const openAddHeroSlideModal = () => {
         submitting: false,
         uploadingLeft: false,
         uploadingRight: false,
+        uploadingMobile: false,
         form: {
             id: null,
+            display_mode: "standard",
             tag: "",
             script_text: "",
             title: "",
             description: "",
             left_image: "",
+            mobile_image: "",
             right_image: "",
             button_text: "SHOP THIS BLOUSE",
             button_link: "/shop",
@@ -5910,13 +5982,16 @@ const openEditHeroSlideModal = (slide) => {
         submitting: false,
         uploadingLeft: false,
         uploadingRight: false,
+        uploadingMobile: false,
         form: {
             id: slide.id,
+            display_mode: slide.display_mode || "standard",
             tag: slide.tag || "",
             script_text: slide.script_text || "",
             title: slide.title || "",
             description: slide.description || "",
             left_image: slide.left_image || "",
+            mobile_image: slide.mobile_image || "",
             right_image: slide.right_image || "",
             button_text: slide.button_text || "SHOP NOW",
             button_link: slide.button_link || "/shop",
@@ -5934,6 +6009,7 @@ const handleHeroImageUpload = async (event, side = "left") => {
     formData.append("image", file);
 
     if (side === "left") heroSlideModal.value.uploadingLeft = true;
+    else if (side === "mobile") heroSlideModal.value.uploadingMobile = true;
     else heroSlideModal.value.uploadingRight = true;
 
     try {
@@ -5943,6 +6019,8 @@ const handleHeroImageUpload = async (event, side = "left") => {
         if (res.data && res.data.url) {
             if (side === "left") {
                 heroSlideModal.value.form.left_image = res.data.url;
+            } else if (side === "mobile") {
+                heroSlideModal.value.form.mobile_image = res.data.url;
             } else {
                 heroSlideModal.value.form.right_image = res.data.url;
             }
@@ -5952,14 +6030,16 @@ const handleHeroImageUpload = async (event, side = "left") => {
         alert(err.response?.data?.message || "Failed to upload image.");
     } finally {
         if (side === "left") heroSlideModal.value.uploadingLeft = false;
+        else if (side === "mobile") heroSlideModal.value.uploadingMobile = false;
         else heroSlideModal.value.uploadingRight = false;
         event.target.value = "";
     }
 };
 
 const submitHeroSlideModal = async () => {
-    if (!heroSlideModal.value.form.title.trim() || !heroSlideModal.value.form.left_image.trim()) {
-        alert("Please provide both a Title and Main Left Card Image.");
+    const isImageOnly = heroSlideModal.value.form.display_mode === 'image_only';
+    if ((!isImageOnly && !heroSlideModal.value.form.title.trim()) || !heroSlideModal.value.form.left_image.trim()) {
+        alert(isImageOnly ? "Please provide a Banner Image." : "Please provide both a Title and Main Left Card Image.");
         return;
     }
 

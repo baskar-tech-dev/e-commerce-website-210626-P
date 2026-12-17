@@ -160,6 +160,19 @@
             {{ product.description || 'No product description available.' }}
           </p>
 
+          <!-- Active Bundle Offer Callout -->
+          <router-link
+            v-if="eligibleBundleOffer"
+            :to="`/offers/${eligibleBundleOffer.slug}`"
+            style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 16px; background: linear-gradient(135deg, #FFFDF9 0%, #FAF2E6 100%); border: 1px solid rgba(212, 175, 55, 0.55); border-radius: 12px; text-decoration: none;"
+          >
+            <div>
+              <span style="display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; color: #800020;">SPECIAL COMBO OFFER</span>
+              <span style="font-weight: 700; font-size: 0.92rem; color: #1F2937;">{{ eligibleBundleOffer.customer_title }}</span>
+            </div>
+            <span style="font-size: 0.82rem; font-weight: 700; color: #800020; white-space: nowrap;">Build Combo →</span>
+          </router-link>
+
           <!-- Reusable Product Variant Selection System (Color, Size, Summary, Quantity, Add to Cart) -->
           <ProductVariantSelector 
             v-if="product"
@@ -723,6 +736,17 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, ArrowRight, ZoomIn, ZoomOut, X, Heart, Check, Plus, ShoppingBag, Sparkles, Star } from 'lucide-vue-next';
 import ProductVariantSelector from '../../components/ProductVariantSelector.vue';
+
+const eligibleBundleOffer = ref(null);
+const fetchEligibleBundleOffer = async (productId) => {
+  if (!productId) return;
+  try {
+    const res = await axios.get('/api/bundle-offers/active', { params: { product_id: productId } });
+    eligibleBundleOffer.value = res.data?.data?.[0] || null;
+  } catch (e) {
+    eligibleBundleOffer.value = null;
+  }
+};
 import ReturnPolicyNotice from '../../components/ReturnPolicyNotice.vue';
 import ReviewSection from '../../components/ReviewSection.vue';
 
@@ -1234,6 +1258,7 @@ const fetchDetails = async (id) => {
     const response = await axios.get(`/api/storefront/products/${id}`);
     if (response.data && response.data.success) {
       product.value = response.data.data;
+      fetchEligibleBundleOffer(product.value?.id);
       relatedProducts.value = response.data.related || [];
       boughtTogetherList.value = response.data.bought_together || [];
       moreForYouProducts.value = response.data.more_for_you || [];

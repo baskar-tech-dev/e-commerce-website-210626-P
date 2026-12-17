@@ -87,6 +87,7 @@ const config = ref({
 
 const loading = ref(false);
 const currentIndex = ref(0);
+const bundleAnnouncements = ref([]);
 let autoPlayInterval = null;
 
 // Fetch settings from API
@@ -97,10 +98,21 @@ const fetchAnnouncements = async () => {
   }
   loading.value = true;
   try {
-    const response = await axios.get('/api/storefront/announcements');
-    if (response.data && response.data.success) {
-      items.value = response.data.items || [];
-      config.value = { ...config.value, ...response.data.config };
+    const [annRes, bundleRes] = await Promise.all([
+      axios.get('/api/storefront/announcements'),
+      axios.get('/api/bundle-offers/active', { params: { placement: 'announcement' } }).catch(() => null),
+    ]);
+    if (annRes.data && annRes.data.success) {
+      items.value = annRes.data.items || [];
+      config.value = { ...config.value, ...annRes.data.config };
+    }
+    if (bundleRes?.data?.success && Array.isArray(bundleRes.data.data)) {
+      bundleAnnouncements.value = bundleRes.data.data.map(o => ({
+        id: `bundle_${o.id}`,
+        text: `✨ SPECIAL COMBO: ${o.customer_title} — Build Your Combo →`,
+        link: `/offers/${o.slug}`,
+        is_active: true,
+      }));
     }
   } catch (err) {
     console.error('Failed to load announcements:', err);
@@ -123,7 +135,8 @@ const isEnabled = computed(() => {
 });
 
 const activeItems = computed(() => {
-  return effectiveItems.value.filter(item => item.is_active);
+  const base = effectiveItems.value.filter(item => item.is_active);
+  return props.previewItems ? base : [...bundleAnnouncements.value, ...base];
 });
 
 // Auto-slide mechanisms for luxury slide mode

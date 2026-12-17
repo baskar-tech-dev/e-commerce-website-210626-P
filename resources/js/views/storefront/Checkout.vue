@@ -342,6 +342,8 @@
           <div class="glass-panel" style="padding: var(--spacing-lg);">
             <div class="card-header-title" style="margin-bottom: var(--spacing-md);">Order Summary</div>
 
+            <CheckoutPromotionSummary :evaluation="bundleStore.cartEvaluation" />
+
             <!-- Items list preview -->
             <div style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); padding-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-border);">
               <div v-for="item in cartItems" :key="item.product_variant_id" style="display: flex; gap: var(--spacing-sm); align-items: center;">
@@ -359,6 +361,10 @@
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--color-text-muted);">Items Total</span>
                 <span>₹{{ subtotal }}</span>
+              </div>
+              <div v-if="bundleDiscount > 0" style="display: flex; justify-content: space-between; color: var(--color-success); font-weight: 600;">
+                <span>Combo Bundle Savings</span>
+                <span>− ₹{{ bundleDiscount }}</span>
               </div>
               <div v-if="discount > 0" style="display: flex; justify-content: space-between; color: var(--color-success);">
                 <span>Voucher Code</span>
@@ -413,10 +419,13 @@ import { usePaymentStore } from '../../stores/payment';
 import { useAuthStore } from '../../stores/auth';
 import { useIndianStates } from '../../constants/indianStates';
 import ReturnPolicyNotice from '../../components/ReturnPolicyNotice.vue';
+import CheckoutPromotionSummary from '../../components/storefront/CheckoutPromotionSummary.vue';
+import { useBundleOfferStore } from '../../stores/bundleOffer';
 
 const router = useRouter();
 const paymentStore = usePaymentStore();
 const authStore = useAuthStore();
+const bundleStore = useBundleOfferStore();
 const { indianStates, fetchIndianStates, normalizeState } = useIndianStates();
 const emit = defineEmits(['update-cart-count']);
 
@@ -540,6 +549,7 @@ const loadCart = () => {
   } catch (e) {
     cartItems.value = [];
   }
+  bundleStore.validateCartWithServer(cartItems.value, form.value.coupon_code);
 };
 
 const fetchAddresses = async () => {
@@ -629,19 +639,28 @@ const subtotal = computed(() => {
   return cartItems.value.reduce((acc, item) => acc + item.selling_price * item.quantity, 0);
 });
 
+const bundleDiscount = computed(() => {
+  return Number(bundleStore.cartEvaluation?.bundle_discount_total || 0);
+});
+
 const estimatedGstAmount = computed(() => {
-  const net = Math.max(0, subtotal.value - discount.value);
+  const net = Math.max(0, subtotal.value - bundleDiscount.value - discount.value);
   return Math.round((net - (net / 1.05)) * 100) / 100;
 });
 
 const discount = ref(0);
 
-const calculateDiscount = () => {
+const calculateDiscount = async () => {
   discount.value = 0;
   try {
     const coupon = JSON.parse(localStorage.getItem('vibe_applied_coupon'));
     if (coupon) {
       form.value.coupon_code = coupon.code;
+      const evalRes = await bundleStore.validateCartWithServer(cartItems.value, coupon.code);
+      if (evalRes) {
+        discount.value = Number(evalRes.coupon_discount || 0);
+        return;
+      }
       const amt = subtotal.value;
       if (amt >= (coupon.min_order_value ?? 0)) {
         if (coupon.type === 'percentage') {
@@ -681,7 +700,7 @@ const fetchShippingConfig = async () => {
 
 const shipping = computed(() => {
   if (cartItems.value.length === 0) return 0;
-  const effectiveAmt = subtotal.value - discount.value;
+  const effectiveAmt = Math.max(0, subtotal.value - bundleDiscount.value - discount.value);
   if (effectiveAmt >= freeShippingThreshold.value) {
     return 0;
   }
@@ -698,7 +717,7 @@ const shipping = computed(() => {
 });
 
 const grandTotal = computed(() => {
-  return subtotal.value - discount.value + shipping.value;
+  return Math.max(0, subtotal.value - bundleDiscount.value - discount.value) + shipping.value;
 });
 
 const loadCashfreeScript = () => {
@@ -739,6 +758,8 @@ const submitCheckout = async () => {
       items: cartItems.value.map(i => ({
         product_variant_id: i.product_variant_id,
         quantity: i.quantity,
+        bundle_offer_id: i.bundle_offer_id || null,
+        bundle_group_id: i.bundle_group_id || null,
       })),
     };
 
@@ -861,33 +882,50 @@ onMounted(() => {
 <style scoped>
 .checkout-layout-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--spacing-lg);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.checkout-layout-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.checkout-layout-grid .glass-panel {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 .checkout-form-row-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--spacing-md);
 }
 
 .checkout-form-row-3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--spacing-md);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .checkout-layout-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-md);
   }
 }
 
 @media (max-width: 576px) {
+  .checkout-layout-grid .glass-panel {
+    padding: 16px !important;
+  }
   .checkout-form-row-2,
   .checkout-form-row-3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-sm);
   }
 }

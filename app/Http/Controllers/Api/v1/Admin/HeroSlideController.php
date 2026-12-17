@@ -30,17 +30,21 @@ class HeroSlideController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'display_mode' => 'nullable|in:standard,image_only',
             'tag' => 'nullable|string|max:100',
             'script_text' => 'nullable|string|max:100',
-            'title' => 'required|string|max:255',
+            'title' => 'required_unless:display_mode,image_only|nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
             'left_image' => 'required|string|max:500',
+            'mobile_image' => 'nullable|string|max:500',
             'right_image' => 'nullable|string|max:500',
             'button_text' => 'nullable|string|max:50',
             'button_link' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
+
+        $validated['display_mode'] = $validated['display_mode'] ?? 'standard';
 
         if (!isset($validated['sort_order'])) {
             $maxOrder = HeroSlide::max('sort_order') ?? 0;
@@ -81,17 +85,21 @@ class HeroSlideController extends Controller
         $slide = HeroSlide::findOrFail($id);
 
         $validated = $request->validate([
+            'display_mode' => 'nullable|in:standard,image_only',
             'tag' => 'nullable|string|max:100',
             'script_text' => 'nullable|string|max:100',
-            'title' => 'required|string|max:255',
+            'title' => 'required_unless:display_mode,image_only|nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
             'left_image' => 'required|string|max:500',
+            'mobile_image' => 'nullable|string|max:500',
             'right_image' => 'nullable|string|max:500',
             'button_text' => 'nullable|string|max:50',
             'button_link' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
+
+        $validated['display_mode'] = $validated['display_mode'] ?? ($slide->display_mode ?? 'standard');
 
         $slide->update($validated);
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CdnUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,22 @@ class ProductImage extends Model
     ];
 
     protected $appends = ['image_path'];
+
+    /**
+     * Resolve relative storage paths to full CDN URLs.
+     */
+    public function getUrlAttribute(?string $value): ?string
+    {
+        return CdnUrl::resolve($value);
+    }
+
+    /**
+     * Resolve thumbnail URL to full CDN URL.
+     */
+    public function getThumbnailUrlAttribute(?string $value): ?string
+    {
+        return CdnUrl::resolve($value);
+    }
 
     /**
      * Get the image_path attribute alias for frontend compatibility.

@@ -10,11 +10,13 @@ class HeroSlide extends Model
     use HasFactory;
 
     protected $fillable = [
+        'display_mode',
         'tag',
         'script_text',
         'title',
         'description',
         'left_image',
+        'mobile_image',
         'right_image',
         'button_text',
         'button_link',

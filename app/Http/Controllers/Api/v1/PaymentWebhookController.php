@@ -183,6 +183,9 @@ class PaymentWebhookController extends Controller
                 }
             }
 
+            // Record bundle offer redemptions for paid order
+            app(\App\Services\Promotion\BundlePricingService::class)->recordRedemptionsForOrder($order);
+
             DB::commit();
             Log::info("Webhook successfully captured PAYMENT_SUCCESS for Order #{$order->order_number}");
 

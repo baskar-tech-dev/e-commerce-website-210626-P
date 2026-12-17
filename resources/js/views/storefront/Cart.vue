@@ -12,6 +12,24 @@
     <div v-else class="cart-layout-grid">
       <!-- Left: Item rows -->
       <div class="cart-items-column">
+        <!-- Server Bundle Warnings / Progress Prompts -->
+        <div v-if="bundleEvaluation?.warnings?.length" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--spacing-md);">
+          <div
+            v-for="w in bundleEvaluation.warnings"
+            :key="w.code + w.message"
+            style="padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;"
+          >
+            ⚠️ {{ w.message }}
+          </div>
+        </div>
+
+        <!-- Grouped Bundle Offers -->
+        <CartBundleGroup
+          v-for="bundle in (bundleEvaluation?.bundles || [])"
+          :key="bundle.bundle_group_uid"
+          :bundle="bundle"
+        />
+
         <div v-for="item in cartItems" :key="item.product_variant_id" class="glass-panel cart-item-card">
           <!-- Thumbnail -->
           <div class="cart-item-thumbnail">
@@ -132,6 +150,12 @@
               <span style="color: var(--color-text-primary); font-weight: 500;">₹{{ subtotal }}</span>
             </div>
 
+            <!-- Bundle Discount -->
+            <div v-if="bundleDiscount > 0" style="display: flex; justify-content: space-between; color: var(--color-success); font-weight: 600;">
+              <span>Combo Bundle Savings</span>
+              <span>− ₹{{ bundleDiscount }}</span>
+            </div>
+
             <!-- Coupon Discount -->
             <div v-if="discount > 0" style="display: flex; justify-content: space-between; color: var(--color-success); font-weight: 500;">
               <span>Voucher Discount</span>
@@ -184,12 +208,17 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { useAuthStore } from '../../stores/auth';
+import { useBundleOfferStore } from '../../stores/bundleOffer';
 import { Trash2 } from 'lucide-vue-next';
 import ReturnPolicyNotice from '../../components/ReturnPolicyNotice.vue';
+import CartBundleGroup from '../../components/storefront/CartBundleGroup.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const bundleStore = useBundleOfferStore();
 const emit = defineEmits(['update-cart-count']);
+
+const bundleEvaluation = computed(() => bundleStore.cartEvaluation);
 
 const cartItems = ref([]);
 const couponCode = ref('');
@@ -212,6 +241,7 @@ const updateQty = (item, diff) => {
       cartItems.value[index].quantity = newQty;
       localStorage.setItem('vibe_cart_items', JSON.stringify(cartItems.value));
       emit('update-cart-count');
+      bundleStore.validateCartWithServer(cartItems.value, appliedCoupon.value?.code);
     }
   }
 };
@@ -222,6 +252,7 @@ const removeItem = (item) => {
     cartItems.value.splice(index, 1);
     localStorage.setItem('vibe_cart_items', JSON.stringify(cartItems.value));
     emit('update-cart-count');
+    bundleStore.validateCartWithServer(cartItems.value, appliedCoupon.value?.code);
   }
 };
 
@@ -229,7 +260,14 @@ const subtotal = computed(() => {
   return cartItems.value.reduce((acc, item) => acc + item.selling_price * item.quantity, 0);
 });
 
+const bundleDiscount = computed(() => {
+  return Number(bundleEvaluation.value?.bundle_discount_total || 0);
+});
+
 const discount = computed(() => {
+  if (bundleEvaluation.value && appliedCoupon.value) {
+    return Number(bundleEvaluation.value.coupon_discount || 0);
+  }
   if (!appliedCoupon.value) return 0;
   const coupon = appliedCoupon.value;
   const amt = subtotal.value;
@@ -263,7 +301,7 @@ const fetchShippingConfig = async () => {
 };
 
 const effectiveAmount = computed(() => {
-  return Math.max(0, subtotal.value - discount.value);
+  return Math.max(0, subtotal.value - bundleDiscount.value - discount.value);
 });
 
 const freeShippingRemaining = computed(() => {
@@ -283,7 +321,7 @@ const shipping = computed(() => {
 });
 
 const grandTotal = computed(() => {
-  return subtotal.value - discount.value + shipping.value;
+  return Math.max(0, subtotal.value - bundleDiscount.value - discount.value) + shipping.value;
 });
 
 const validateCoupon = async () => {
@@ -308,6 +346,10 @@ const validateCoupon = async () => {
       
       // Save coupon parameters to localStorage to read during checkout
       localStorage.setItem('vibe_applied_coupon', JSON.stringify(match));
+      await bundleStore.validateCartWithServer(cartItems.value, match.code);
+      if (bundleStore.cartEvaluation?.coupon_message) {
+        couponMsg.value = `⚠️ ${bundleStore.cartEvaluation.coupon_message}`;
+      }
     }
   } catch (err) {
     console.error('Failed to validate voucher:', err);
@@ -321,6 +363,7 @@ const removeCoupon = () => {
   couponCode.value = '';
   couponMsg.value = '';
   localStorage.removeItem('vibe_applied_coupon');
+  bundleStore.validateCartWithServer(cartItems.value, null);
 };
 
 const goToCheckout = () => {
@@ -340,6 +383,8 @@ onMounted(() => {
       couponMsg.value = `✓ Applied! ${saved.type === 'percentage' ? saved.value + '%' : '₹' + saved.value} Discount`;
     }
   } catch (e) {}
+
+  bundleStore.validateCartWithServer(cartItems.value, appliedCoupon.value?.code);
 
   // Push guest user with items in cart to create a new customer account
   if (!authStore.isAuthenticated && cartItems.value.length > 0 && !sessionStorage.getItem('guest_cart_prompt_shown')) {

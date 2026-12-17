@@ -58,7 +58,31 @@
           class="hero-slide"
           :class="{ active: currentSlide === index }"
         >
-          <div class="hero-grid">
+          <!-- Image-Only Full-Width Banner Mode -->
+          <div v-if="slide.displayMode === 'image_only'" style="position: relative; width: 100%; border-radius: 16px; overflow: hidden;">
+            <component
+              :is="slide.btnLink ? 'router-link' : 'div'"
+              :to="slide.btnLink || undefined"
+              style="display: block; width: 100%;"
+            >
+              <picture style="display: block; width: 100%;">
+                <source v-if="slide.mobileImage" media="(max-width: 767px)" :srcset="slide.mobileImage" />
+                <img
+                  :src="slide.leftImage"
+                  alt="Maya Sree Fashion Promotional Banner"
+                  style="width: 100%; height: auto; max-height: 540px; object-fit: cover; display: block;"
+                />
+              </picture>
+            </component>
+            <button class="carousel-control prev" @click="prevSlide" aria-label="Previous Slide">
+              <ChevronLeft :size="20" />
+            </button>
+            <button class="carousel-control next" @click="nextSlide" aria-label="Next Slide">
+              <ChevronRight :size="20" />
+            </button>
+          </div>
+
+          <div v-else class="hero-grid">
             <div class="hero-images-wrapper">
               <div class="hero-main-card">
                 <img :src="slide.leftImage" alt="Maya Sree Fashion Main Banner" class="hero-img">
@@ -114,7 +138,14 @@
       </div>
     </section>
 
-
+    <!-- Promotional Bundle Offer Banner (Below Hero) -->
+    <section v-if="homeBundleOffers.length > 0" class="section" style="padding: 24px 16px 0; max-width: 1280px; margin: 0 auto;">
+      <BundleOfferCampaignBanner
+        v-for="offer in homeBundleOffers"
+        :key="offer.id"
+        :offer="offer"
+      />
+    </section>
 
     <!-- 5. Featured Collection Section -->
     <section class="section featured-collection-section">
@@ -943,6 +974,17 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { useCategoryStore } from '../../stores/category';
 import axios from 'axios';
+import BundleOfferCampaignBanner from '../../components/storefront/BundleOfferCampaignBanner.vue';
+
+const homeBundleOffers = ref([]);
+const fetchHomeBundleOffers = async () => {
+  try {
+    const res = await axios.get('/api/bundle-offers/active', { params: { placement: 'home' } });
+    if (res.data?.success) {
+      homeBundleOffers.value = res.data.data || [];
+    }
+  } catch (e) {}
+};
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -1135,7 +1177,9 @@ const fetchHeroSlides = async () => {
     if (res.data && res.data.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
       slides.value = res.data.data.map(s => ({
         id: s.id,
+        displayMode: s.display_mode || 'standard',
         leftImage: s.left_image,
+        mobileImage: s.mobile_image || null,
         rightImage: s.right_image,
         tag: s.tag || 'EXCLUSIVE COLLECTION',
         script: s.script_text || 'Signature Style',
@@ -1735,6 +1779,7 @@ const getPrimaryImage = (product) => {
 };
 
 onMounted(() => {
+  fetchHomeBundleOffers();
   updateScreenSize();
   fetchHeroSlides();
   fetchStorySettings();

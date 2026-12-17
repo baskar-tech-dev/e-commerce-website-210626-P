@@ -52,6 +52,11 @@ import AuditLogList from '../views/admin/AuditLogList.vue';
 import InstagramReelList from '../views/admin/InstagramReelList.vue';
 import ReviewList from '../views/admin/ReviewList.vue';
 import CourierList from '../views/admin/CourierList.vue';
+import BundleOfferBuilder from '../views/storefront/BundleOfferBuilder.vue';
+import BundleOfferList from '../views/admin/promotions/BundleOfferList.vue';
+import BundleOfferForm from '../views/admin/promotions/BundleOfferForm.vue';
+import PromotionHistory from '../views/admin/promotions/PromotionHistory.vue';
+import CampaignReports from '../views/admin/promotions/CampaignReports.vue';
 import { useAuthStore } from '../stores/auth';
 
 const routes = [
@@ -87,6 +92,17 @@ const routes = [
         path: 'products/:uuid',
         name: 'storefront.product.detail',
         component: ProductDetail,
+      },
+      {
+        path: 'offers/:slug',
+        name: 'storefront.bundle_offer',
+        component: BundleOfferBuilder,
+        meta: {
+          seo: {
+            title: 'Special Combo Offer | Maya Sree Fashion',
+            robots: 'index, follow',
+          },
+        },
       },
       {
         path: 'cart',
@@ -381,6 +397,36 @@ const routes = [
         name: 'admin.coupons.edit',
         component: CouponForm,
         meta: { permission: 'coupons.edit' },
+      },
+      {
+        path: 'bundle-offers',
+        name: 'admin.bundle_offers',
+        component: BundleOfferList,
+        meta: { permission: 'products' },
+      },
+      {
+        path: 'bundle-offers/create',
+        name: 'admin.bundle_offers.create',
+        component: BundleOfferForm,
+        meta: { permission: 'products' },
+      },
+      {
+        path: 'bundle-offers/:id/edit',
+        name: 'admin.bundle_offers.edit',
+        component: BundleOfferForm,
+        meta: { permission: 'products' },
+      },
+      {
+        path: 'promotions/history',
+        name: 'admin.promotions.history',
+        component: PromotionHistory,
+        meta: { permission: 'products' },
+      },
+      {
+        path: 'promotions/reports',
+        name: 'admin.promotions.reports',
+        component: CampaignReports,
+        meta: { permission: 'reports' },
       },
       {
         path: 'instagram-reels',

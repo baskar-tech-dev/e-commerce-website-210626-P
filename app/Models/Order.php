@@ -278,6 +278,22 @@ class Order extends Model
     }
 
     /**
+     * Get promotional bundle groups applied to this order.
+     */
+    public function bundleGroups(): HasMany
+    {
+        return $this->hasMany(OrderBundleGroup::class);
+    }
+
+    /**
+     * Get bundle redemptions recorded for this order.
+     */
+    public function bundleRedemptions(): HasMany
+    {
+        return $this->hasMany(BundleOfferRedemption::class);
+    }
+
+    /**
      * Get status logs.
      */
     public function statusHistory(): HasMany

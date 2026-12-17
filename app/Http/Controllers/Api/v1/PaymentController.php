@@ -250,6 +250,9 @@ class PaymentController extends Controller
                 }
             }
 
+            // 5. Record bundle offer redemptions for paid order
+            app(\App\Services\Promotion\BundlePricingService::class)->recordRedemptionsForOrder($order);
+
             DB::commit();
 
             // Dispatch PaymentVerified event

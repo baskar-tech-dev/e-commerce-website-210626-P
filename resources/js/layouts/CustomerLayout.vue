@@ -179,7 +179,7 @@
     </div>
 
     <!-- Mobile Fixed Bottom Navigation Bar -->
-    <div class="storefront-bottom-nav">
+    <div v-if="!isBundleBuilderPage" class="storefront-bottom-nav">
       <router-link to="/" class="bottom-nav-item" active-class="active" exact>
         <Home :size="20" class="nav-icon-svg" />
         <span class="nav-text">Home</span>
@@ -213,7 +213,7 @@
       href="https://wa.me/919944285102" 
       target="_blank" 
       class="whatsapp-floating-bubble-global" 
-      :class="{ 'whatsapp-bubble-on-pdp': isProductDetailPage }"
+      :class="{ 'whatsapp-bubble-on-pdp': isProductDetailPage || isBundleBuilderPage }"
       title="Chat on WhatsApp"
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" class="whatsapp-bubble-icon">
@@ -347,6 +347,10 @@ const isHomePage = computed(() => {
 
 const isProductDetailPage = computed(() => {
   return route.name === 'product-detail' || (route.path && route.path.includes('/products/'));
+});
+
+const isBundleBuilderPage = computed(() => {
+  return route.name === 'storefront.bundle_offer' || (route.path && route.path.startsWith('/offers/'));
 });
 
 const isAnnouncementSticky = ref(false);

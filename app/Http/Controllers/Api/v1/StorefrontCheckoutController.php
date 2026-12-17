@@ -9,8 +9,11 @@ use App\Models\ProductVariant;
 use App\Models\Coupon;
 use App\Models\User;
 use App\Models\Setting;
+use App\Models\OrderBundleGroup;
 use App\Services\InventoryService;
 use App\Services\OrderNotificationService;
+use App\Services\Promotion\BundlePricingService;
+use App\Services\Promotion\PromotionResolutionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,13 +25,19 @@ class StorefrontCheckoutController extends Controller
 {
     protected $inventoryService;
     protected $orderNotificationService;
+    protected $bundlePricingService;
+    protected $promotionResolutionService;
 
     public function __construct(
         InventoryService $inventoryService,
-        OrderNotificationService $orderNotificationService
+        OrderNotificationService $orderNotificationService,
+        BundlePricingService $bundlePricingService,
+        PromotionResolutionService $promotionResolutionService
     ) {
         $this->inventoryService = $inventoryService;
         $this->orderNotificationService = $orderNotificationService;
+        $this->bundlePricingService = $bundlePricingService;
+        $this->promotionResolutionService = $promotionResolutionService;
     }
 
     public function placeOrder(Request $request): JsonResponse
@@ -54,6 +63,8 @@ class StorefrontCheckoutController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_variant_id' => 'required|exists:product_variants,id',
             'items.*.quantity' => 'required|integer|min:1',
+            'items.*.bundle_offer_id' => 'nullable|integer',
+            'items.*.bundle_group_id' => 'nullable|string|max:100',
         ]);
 
         // Sanitize string inputs to prevent stored XSS attacks
@@ -175,124 +186,138 @@ class StorefrontCheckoutController extends Controller
 
         DB::beginTransaction();
         try {
-            $grossItemsTotal = 0;
-            $totalItems = 0;
-            $itemsData = [];
+            // 1. Server-side bundle & stock validation (never trust frontend prices/status)
+            $bundleEval = $this->bundlePricingService->evaluateCart($validated['items'], $user);
 
-            // 1. Validate stock and calculate items gross & tax
-            foreach ($validated['items'] as $itemInput) {
-                $variant = ProductVariant::with('product')->findOrFail($itemInput['product_variant_id']);
-                
-                if ($variant->stock_quantity < $itemInput['quantity']) {
+            foreach ($bundleEval['warnings'] as $warning) {
+                if (in_array($warning['code'], ['insufficient_stock', 'variant_unavailable'], true)) {
                     DB::rollBack();
-                    if (isset($cacheKey)) {
-                        \Illuminate\Support\Facades\Cache::forget($cacheKey);
-                    }
+                    \Illuminate\Support\Facades\Cache::forget($cacheKey);
                     return response()->json([
                         'success' => false,
-                        'message' => "Insufficient stock for product variant: {$variant->sku}",
+                        'message' => $warning['message'],
+                        'error_code' => $warning['code'],
                     ], 422);
                 }
+                if ($warning['code'] === 'offer_expired') {
+                    DB::rollBack();
+                    \Illuminate\Support\Facades\Cache::forget($cacheKey);
+                    return response()->json([
+                        'success' => false,
+                        'message' => $warning['message'],
+                        'error_code' => 'offer_expired',
+                    ], 422);
+                }
+                if ($warning['code'] === 'bundle_incomplete') {
+                    $hasHintedBundle = collect($validated['items'])->contains(fn ($i) => !empty($i['bundle_offer_id']));
+                    if ($hasHintedBundle) {
+                        DB::rollBack();
+                        \Illuminate\Support\Facades\Cache::forget($cacheKey);
+                        return response()->json([
+                            'success' => false,
+                            'message' => $warning['message'],
+                            'error_code' => 'bundle_incomplete',
+                        ], 422);
+                    }
+                }
+            }
 
-                $price = (float) ($variant->selling_price ?? $variant->product->selling_price);
-                $mrp = (float) ($variant->mrp ?? $variant->product->mrp);
-                $qty = (int) $itemInput['quantity'];
-                $lineGross = $price * $qty;
+            // 2. Coupon resolution (respecting bundle stacking policy)
+            $couponRes = $this->promotionResolutionService->resolveCoupon(
+                $bundleEval,
+                $validated['coupon_code'] ?? null,
+                $userId
+            );
+            $couponModel = $couponRes['coupon'];
+            $couponDiscount = (float) $couponRes['coupon_discount'];
+            $bundleDiscountTotal = (float) $bundleEval['bundle_discount_total'];
+            $discount = round($bundleDiscountTotal + $couponDiscount, 2);
 
-                $grossItemsTotal += $lineGross;
+            // 3. Build order line items from server-evaluated bundles + ungrouped items
+            $grossItemsTotal = (float) $bundleEval['regular_total'];
+            $netAfterBundleTotal = (float) $bundleEval['net_merchandise_total'];
+            $totalItems = 0;
+            $itemsData = [];
+            $effectiveTaxSum = 0;
+
+            // Track bundle groups to create after Order is persisted
+            $pendingBundleGroups = [];
+
+            foreach ($bundleEval['bundles'] as $bundle) {
+                $groupKey = $bundle['bundle_group_uid'];
+                $pendingBundleGroups[$groupKey] = $bundle;
+
+                foreach ($bundle['items'] as $bItem) {
+                    $variant = ProductVariant::with('product')->findOrFail($bItem['product_variant_id']);
+                    $qty = (int) $bItem['quantity'];
+                    $totalItems += $qty;
+
+                    $itemCouponDisc = 0.00;
+                    if ($couponDiscount > 0 && !empty($bundle['allow_coupon_combination']) && $netAfterBundleTotal > 0) {
+                        $itemCouponDisc = round(($couponDiscount * $bItem['line_net']) / $netAfterBundleTotal, 2);
+                    }
+
+                    $itemNetGross = max(0.00, $bItem['line_net'] - $itemCouponDisc);
+                    $gstRate = (float) ($bItem['gst_rate'] ?? 5.00);
+                    $itemTaxable = round($itemNetGross / (1 + ($gstRate / 100)), 2);
+                    $itemTax = round($itemNetGross - $itemTaxable, 2);
+                    $effectiveTaxSum += $itemTax;
+
+                    $itemsData[] = [
+                        'variant' => $variant,
+                        'quantity' => $qty,
+                        'price' => $bItem['unit_price'],
+                        'mrp' => $bItem['unit_mrp'],
+                        'line_gross' => $bItem['line_gross'],
+                        'discount' => round($bItem['bundle_discount'] + $itemCouponDisc, 2),
+                        'bundle_discount' => $bItem['bundle_discount'],
+                        'bundle_group_uid' => $groupKey,
+                        'gst_rate' => $gstRate,
+                        'taxable_amount' => $itemTaxable,
+                        'tax_amount' => $itemTax,
+                    ];
+                }
+            }
+
+            $couponEligibleUngroupedTotal = (float) $bundleEval['ungrouped_total'];
+            foreach ($bundleEval['ungrouped_items'] as $uItem) {
+                $variant = ProductVariant::with('product')->findOrFail($uItem['product_variant_id']);
+                $qty = (int) $uItem['quantity'];
                 $totalItems += $qty;
 
-                $gstRate = (float) ($variant->product->gst_rate ?? 5.00);
-                if ($gstRate <= 0) {
-                    $gstRate = 5.00;
+                $itemCouponDisc = 0.00;
+                if ($couponDiscount > 0) {
+                    $allAllow = collect($bundleEval['bundles'])->every(fn ($b) => !empty($b['allow_coupon_combination']));
+                    $base = (!empty($bundleEval['bundles']) && (!$couponModel?->is_combinable || !$allAllow))
+                        ? $couponEligibleUngroupedTotal
+                        : $netAfterBundleTotal;
+                    if ($base > 0) {
+                        $itemCouponDisc = round(($couponDiscount * $uItem['line_gross']) / $base, 2);
+                    }
                 }
+
+                $itemNetGross = max(0.00, $uItem['line_gross'] - $itemCouponDisc);
+                $gstRate = (float) ($uItem['gst_rate'] ?? 5.00);
+                $itemTaxable = round($itemNetGross / (1 + ($gstRate / 100)), 2);
+                $itemTax = round($itemNetGross - $itemTaxable, 2);
+                $effectiveTaxSum += $itemTax;
 
                 $itemsData[] = [
                     'variant' => $variant,
                     'quantity' => $qty,
-                    'price' => $price,
-                    'mrp' => $mrp,
-                    'line_gross' => $lineGross,
+                    'price' => $uItem['unit_price'],
+                    'mrp' => $uItem['unit_mrp'],
+                    'line_gross' => $uItem['line_gross'],
+                    'discount' => $itemCouponDisc,
+                    'bundle_discount' => 0.00,
+                    'bundle_group_uid' => null,
                     'gst_rate' => $gstRate,
+                    'taxable_amount' => $itemTaxable,
+                    'tax_amount' => $itemTax,
                 ];
             }
 
-            // 2. Coupon discount logic
-            $discount = 0;
-            $couponModel = null;
-            if (!empty($validated['coupon_code'])) {
-                $couponModel = Coupon::where('code', $validated['coupon_code'])
-                    ->where('is_active', true)
-                    ->where(function ($q) {
-                        $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
-                    })
-                    ->where(function ($q) {
-                        $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
-                    })
-                    ->first();
-
-                if ($couponModel) {
-                    // Check max uses total
-                    if (!is_null($couponModel->max_uses_total) && $couponModel->times_used >= $couponModel->max_uses_total) {
-                        $couponModel = null;
-                    }
-                }
-
-                if ($couponModel) {
-                    // Check max uses per user
-                    if (!is_null($couponModel->max_uses_per_user)) {
-                        $userUsages = \App\Models\CouponUsage::where('coupon_id', $couponModel->id)
-                            ->where('user_id', $userId)
-                            ->count();
-                        if ($userUsages >= $couponModel->max_uses_per_user) {
-                            $couponModel = null;
-                        }
-                    }
-                }
-
-                if ($couponModel && $couponModel->first_order_only) {
-                    // Check if user has any existing paid orders
-                    $hasPreviousOrders = Order::where('user_id', $userId)
-                        ->where('payment_status', 'paid')
-                        ->exists();
-                    if ($hasPreviousOrders) {
-                        $couponModel = null;
-                    }
-                }
-
-                if ($couponModel) {
-                    if ($grossItemsTotal >= ($couponModel->min_order_value ?? 0)) {
-                        if ($couponModel->type === 'percentage') {
-                            $discount = ($grossItemsTotal * $couponModel->value) / 100;
-                            if ($couponModel->max_discount) {
-                                $discount = min($discount, $couponModel->max_discount);
-                            }
-                        } else {
-                            $discount = min($couponModel->value, $grossItemsTotal);
-                        }
-                    }
-                }
-            }
-
-            // Calculate GST and Taxable Subtotal (Inclusive 5% GST Pattern)
-            $effectiveTaxSum = 0;
-            foreach ($itemsData as $idx => $item) {
-                $itemDiscount = ($grossItemsTotal > 0 && $discount > 0)
-                    ? round(($discount * $item['line_gross']) / $grossItemsTotal, 2)
-                    : 0.00;
-
-                $itemNetGross = max(0.00, $item['line_gross'] - $itemDiscount);
-                $itemTaxable = round($itemNetGross / (1 + ($item['gst_rate'] / 100)), 2);
-                $itemTax = round($itemNetGross - $itemTaxable, 2);
-
-                $itemsData[$idx]['discount'] = $itemDiscount;
-                $itemsData[$idx]['taxable_amount'] = $itemTaxable;
-                $itemsData[$idx]['tax_amount'] = $itemTax;
-
-                $effectiveTaxSum += $itemTax;
-            }
-
-            $netMerchandise = round($grossItemsTotal - $discount, 2);
+            $netMerchandise = round(max(0.00, $grossItemsTotal - $discount), 2);
             $totalTax = round($effectiveTaxSum, 2);
             $taxableSubtotal = round($netMerchandise - $totalTax, 2);
 
@@ -397,14 +422,33 @@ class StorefrontCheckoutController extends Controller
             }
 
             // Save coupon usage details
-            if ($couponModel && $discount > 0) {
+            if ($couponModel && $couponDiscount > 0) {
                 \App\Models\CouponUsage::create([
                     'coupon_id' => $couponModel->id,
                     'user_id' => $userId,
                     'order_id' => $order->id,
-                    'discount_amount' => $discount,
+                    'discount_amount' => $couponDiscount,
                 ]);
                 $couponModel->increment('times_used');
+            }
+
+            // 4b. Persist OrderBundleGroup snapshots
+            $createdBundleGroups = [];
+            foreach ($pendingBundleGroups as $groupUid => $bundle) {
+                $createdGroup = OrderBundleGroup::create([
+                    'order_id' => $order->id,
+                    'bundle_offer_id' => $bundle['bundle_offer_id'],
+                    'bundle_group_uid' => $groupUid,
+                    'campaign_name' => $bundle['campaign_name'],
+                    'offer_type' => $bundle['offer_type'],
+                    'required_quantity' => $bundle['required_quantity'],
+                    'bundle_count' => $bundle['bundle_count'],
+                    'original_amount' => $bundle['original_amount'],
+                    'promotional_amount' => $bundle['promotional_amount'],
+                    'discount_amount' => $bundle['discount_amount'],
+                    'offer_snapshot' => $bundle,
+                ]);
+                $createdBundleGroups[$groupUid] = $createdGroup->id;
             }
 
             // 5. Create order items & deduct/reserve stock ledger
@@ -414,6 +458,7 @@ class StorefrontCheckoutController extends Controller
                     'order_id' => $order->id,
                     'product_id' => $item['variant']->product_id,
                     'product_variant_id' => $item['variant']->id,
+                    'order_bundle_group_id' => $item['bundle_group_uid'] ? ($createdBundleGroups[$item['bundle_group_uid']] ?? null) : null,
                     'product_name' => $item['variant']->product->name,
                     'variant_name' => $variantName ?: null,
                     'sku' => $item['variant']->sku,
@@ -421,6 +466,7 @@ class StorefrontCheckoutController extends Controller
                     'unit_mrp' => $item['mrp'],
                     'unit_price' => $item['price'],
                     'discount' => $item['discount'] ?? 0.00,
+                    'bundle_discount' => $item['bundle_discount'] ?? 0.00,
                     'tax_rate' => $item['gst_rate'] ?? 5.00,
                     'tax_amount' => $item['tax_amount'] ?? 0.00,
                     'total_price' => $item['line_gross'],
@@ -448,6 +494,10 @@ class StorefrontCheckoutController extends Controller
                         $userId
                     );
                 }
+            }
+
+            if (strtolower($validated['payment_method']) === 'cod' && !empty($createdBundleGroups)) {
+                $this->bundlePricingService->recordRedemptionsForOrder($order);
             }
 
             DB::commit();

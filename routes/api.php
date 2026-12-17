@@ -104,6 +104,13 @@ Route::middleware('throttle:public_api')->group(function () {
     // Public Product Reviews
     Route::get('products/{product}/reviews', [ProductReviewController::class, 'index']);
     Route::get('products/{product}/review-eligibility', [ProductReviewController::class, 'eligibility']);
+
+    // Bundle Offers & Promotions (Storefront)
+    Route::get('bundle-offers/active', [\App\Http\Controllers\Api\v1\BundleOfferController::class, 'active']);
+    Route::get('bundle-offers/{slug}', [\App\Http\Controllers\Api\v1\BundleOfferController::class, 'show']);
+    Route::get('bundle-offers/{slug}/products', [\App\Http\Controllers\Api\v1\BundleOfferController::class, 'products']);
+    Route::post('bundle-offers/validate', [\App\Http\Controllers\Api\v1\BundleOfferController::class, 'validateCart']);
+    Route::post('cart/bundle', [\App\Http\Controllers\Api\v1\BundleOfferController::class, 'addBundle']);
 });
 
 // Authenticated Customer Reviews
@@ -211,6 +218,15 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role', 'throttle:admin_api'
         Route::apiResource('purchase-orders', PurchaseOrderController::class);
         
         Route::apiResource('coupons', CouponController::class);
+
+        // Bundle Offers & Date-Based Promotions
+        Route::post('bundle-offers/upload-banner', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'uploadBanner']);
+        Route::get('bundle-offers/reports/overview', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'reportsOverview']);
+        Route::get('bundle-offers/redemptions/history', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'redemptionHistory']);
+        Route::post('bundle-offers/{id}/duplicate', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'duplicate']);
+        Route::post('bundle-offers/{id}/toggle-status', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'toggleStatus']);
+        Route::get('bundle-offers/{id}/report', [\App\Http\Controllers\Api\v1\Admin\BundleOfferController::class, 'report']);
+        Route::apiResource('bundle-offers', \App\Http\Controllers\Api\v1\Admin\BundleOfferController::class);
         
         Route::name('blog.')->prefix('blog')->group(function () {
             Route::apiResource('posts', BlogPostController::class);

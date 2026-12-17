@@ -173,6 +173,10 @@
 
       <!-- Main Content: Catalog Grid -->
       <div class="catalog-main-content">
+        <BundleOfferCampaignBanner
+          v-if="activeBundleBanner"
+          :offer="activeBundleBanner"
+        />
         <!-- Subcategories Carousel -->
         <div id="subcategories-section" v-if="selectedCategoryWithChildren" class="subcategories-carousel-container">
           <h3 class="section-title-premium">Shop by Subcategory</h3>
@@ -757,6 +761,11 @@ import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { useSeo } from '../../composables/useSeo';
+import { useBundleOfferStore } from '../../stores/bundleOffer';
+import BundleOfferCampaignBanner from '../../components/storefront/BundleOfferCampaignBanner.vue';
+
+const bundleOfferStore = useBundleOfferStore();
+const activeBundleBanner = computed(() => bundleOfferStore.activeOffers?.[0] || null);
 
 const { setSeo, buildCanonicalUrl } = useSeo();
 import { 
@@ -1373,6 +1382,7 @@ const handleOpenMobileCategoriesEvent = () => {
 };
 
 onMounted(() => {
+  bundleOfferStore.fetchActiveOffers(filters.value?.category_id || null);
   document.title = "Shop - Maya Sree Fashion";
   const metaDescription = document.querySelector('meta[name="description"]');
   if (metaDescription) {

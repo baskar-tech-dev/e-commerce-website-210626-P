@@ -96,6 +96,48 @@ class MenuController extends Controller
             }
         }
 
+        // Self-healing: Ensure Marketing & Promotions menus are present
+        $promoMenus = [
+            [
+                'path' => '/admin/bundle-offers',
+                'name' => 'Bundle Offers',
+                'icon' => 'Boxes',
+                'group' => 'Marketing & Promotions',
+                'permission_name' => 'manage_products',
+                'order' => 51,
+            ],
+            [
+                'path' => '/admin/promotions/history',
+                'name' => 'Promotion History',
+                'icon' => 'ClipboardList',
+                'group' => 'Marketing & Promotions',
+                'permission_name' => 'manage_products',
+                'order' => 52,
+            ],
+            [
+                'path' => '/admin/promotions/reports',
+                'name' => 'Campaign Reports',
+                'icon' => 'TrendingUp',
+                'group' => 'Marketing & Promotions',
+                'permission_name' => 'manage_reports',
+                'order' => 53,
+            ],
+        ];
+
+        foreach ($promoMenus as $idx => $pm) {
+            if (!$allMenus->contains('path', $pm['path'])) {
+                try {
+                    $created = Menu::firstOrCreate(
+                        ['path' => $pm['path']],
+                        array_merge($pm, ['is_active' => true])
+                    );
+                    $allMenus->push($created);
+                } catch (\Throwable $e) {
+                    $allMenus->push(new Menu(array_merge(['id' => 9980 + $idx, 'is_active' => true], $pm)));
+                }
+            }
+        }
+
         $menuModuleMap = [
             'Dashboard' => null, // Always visible to authenticated admin
             'Orders' => 'orders',
@@ -112,6 +154,9 @@ class MenuController extends Controller
             'Colors' => 'colors',
             'Size Master' => 'sizes',
             'Coupons' => 'coupons',
+            'Bundle Offers' => 'products',
+            'Promotion History' => 'products',
+            'Campaign Reports' => 'reports',
             'Insta Reels' => 'reels',
             'Blog' => 'blog',
             'Reports' => 'reports',
