@@ -34,6 +34,10 @@
             </template>
           </span>
         </div>
+        <div class="bundle-campaign-banner__perks">
+          <span>✓ Mix Any {{ offer.required_quantity }} Styles</span>
+          <span>✓ Instant Combo Discount</span>
+        </div>
       </div>
 
       <div class="bundle-campaign-banner__cta-wrap">
@@ -103,27 +107,31 @@ const formatEndDate = (iso) => {
   .bundle-campaign-banner--with-image {
     flex-direction: row;
     align-items: stretch;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
   }
 }
 .bundle-campaign-banner__media {
   width: 100%;
-  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #FAF5F0;
 }
-@media (min-width: 768px) {
-  .bundle-campaign-banner--with-image .bundle-campaign-banner__media {
-    width: 42%;
-    max-width: 460px;
-    aspect-ratio: auto;
-    min-height: 220px;
-  }
-}
 .bundle-campaign-banner__img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
+}
+@media (min-width: 768px) {
+  .bundle-campaign-banner--with-image .bundle-campaign-banner__media {
+    width: 340px;
+    flex-shrink: 0;
+  }
+  .bundle-campaign-banner__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 .bundle-campaign-banner__body {
   flex: 1;
@@ -137,13 +145,30 @@ const formatEndDate = (iso) => {
   .bundle-campaign-banner__body {
     flex-direction: row;
     align-items: center;
-    padding: 24px 32px;
+    padding: 32px 40px;
   }
   .bundle-campaign-banner--with-image .bundle-campaign-banner__body {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
+    gap: 20px;
   }
+  .bundle-campaign-banner--with-image .bundle-campaign-banner__title {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+  .bundle-campaign-banner--with-image .bundle-campaign-banner__price {
+    font-size: 1.65rem;
+  }
+}
+.bundle-campaign-banner__perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #0E6245;
 }
 .bundle-campaign-banner__badge {
   display: inline-block;
