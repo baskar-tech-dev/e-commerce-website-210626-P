@@ -37,12 +37,26 @@
         :class="{ 'bundle-progress__slot--filled': !!selectedItems[idx - 1] }"
       >
         <template v-if="selectedItems[idx - 1]">
-          <img
-            :src="selectedItems[idx - 1].image || 'https://via.placeholder.com/60'"
-            :alt="selectedItems[idx - 1].name"
-            class="bundle-progress__slot-img"
-          />
-          <span class="bundle-progress__slot-size">{{ selectedItems[idx - 1].size || 'Free' }}</span>
+          <div class="bundle-progress__thumb-wrap">
+            <img
+              :src="selectedItems[idx - 1].image || 'https://via.placeholder.com/60'"
+              :alt="selectedItems[idx - 1].name"
+              class="bundle-progress__slot-img"
+            />
+            <span class="bundle-progress__slot-size-mobile">
+              {{ selectedItems[idx - 1].size || 'Free' }}
+            </span>
+          </div>
+
+          <div class="bundle-progress__slot-details">
+            <div class="bundle-progress__slot-name">{{ selectedItems[idx - 1].name }}</div>
+            <div class="bundle-progress__slot-meta">
+              {{ selectedItems[idx - 1].size || 'Free' }}
+              <span v-if="selectedItems[idx - 1].color"> · {{ selectedItems[idx - 1].color }}</span>
+              <span> · ₹{{ selectedItems[idx - 1].selling_price }}</span>
+            </div>
+          </div>
+
           <button
             type="button"
             class="bundle-progress__slot-remove"
@@ -53,8 +67,12 @@
             ✕
           </button>
         </template>
+
         <template v-else>
-          <span class="bundle-progress__slot-placeholder">+ {{ idx }}</span>
+          <div class="bundle-progress__empty-slot">
+            <span class="bundle-progress__empty-plus">+</span>
+            <span class="bundle-progress__empty-text">Pick {{ idx }}</span>
+          </div>
         </template>
       </div>
     </div>
@@ -89,13 +107,13 @@ const savings = computed(() => {
 .bundle-progress {
   background: #FFFDF9;
   border: 1px solid rgba(212, 175, 55, 0.5);
-  border-radius: 12px;
-  padding: 10px 12px;
+  border-radius: 14px;
+  padding: 12px;
   box-shadow: 0 4px 16px rgba(91, 22, 58, 0.08);
 }
 @media (min-width: 768px) {
   .bundle-progress {
-    padding: 14px 16px;
+    padding: 14px 18px;
   }
 }
 .bundle-progress__top {
@@ -113,13 +131,13 @@ const savings = computed(() => {
 }
 .bundle-progress__label {
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: #5B163A;
 }
 .bundle-progress__savings {
   background: #DCFCE7;
   color: #0E6245;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 99px;
@@ -146,7 +164,7 @@ const savings = computed(() => {
   background: #F1E9DF;
   border-radius: 99px;
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .bundle-progress__fill {
   height: 100%;
@@ -157,59 +175,143 @@ const savings = computed(() => {
 .bundle-progress__slots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 .bundle-progress__slot {
-  height: 48px;
-  border-radius: 8px;
-  border: 1px dashed #D1D5DB;
+  height: 68px;
+  border-radius: 10px;
+  border: 1.5px dashed #D1D5DB;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #9CA3AF;
   background: #FFFFFF;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   padding: 4px;
-  gap: 6px;
 }
 .bundle-progress__slot--filled {
   border-style: solid;
-  border-color: #800020;
-  background: rgba(128, 0, 32, 0.04);
-  justify-content: center;
+  border-color: rgba(128, 0, 32, 0.45);
+  background: #FFFFFF;
+}
+.bundle-progress__thumb-wrap {
+  position: relative;
+  width: 48px;
+  height: 58px;
+  flex-shrink: 0;
 }
 .bundle-progress__slot-img {
-  width: 34px;
-  height: 40px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 5px;
+  border-radius: 7px;
+  display: block;
 }
-.bundle-progress__slot-size {
-  font-size: 0.72rem;
+.bundle-progress__slot-size-mobile {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  background: rgba(91, 22, 58, 0.9);
+  color: #FFFDF9;
+  font-size: 0.62rem;
   font-weight: 700;
-  color: #5B163A;
-  background: rgba(212, 175, 55, 0.22);
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+.bundle-progress__slot-details {
+  display: none;
 }
 .bundle-progress__slot-remove {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
   border-radius: 99px;
-  border: none;
-  background: #FEE2E2;
-  color: #991B1B;
-  font-size: 0.6rem;
+  border: 2px solid #FFFDF9;
+  background: #800020;
+  color: #FFFFFF;
+  font-size: 0.62rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.bundle-progress__empty-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #9CA3AF;
+}
+.bundle-progress__empty-plus {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #B45309;
+}
+.bundle-progress__empty-text {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* Desktop Horizontal Mini-Cards */
+@media (min-width: 768px) {
+  .bundle-progress__slots {
+    gap: 12px;
+  }
+  .bundle-progress__slot {
+    height: 70px;
+    padding: 6px 10px;
+  }
+  .bundle-progress__slot--filled {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .bundle-progress__slot-size-mobile {
+    display: none;
+  }
+  .bundle-progress__slot-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    gap: 2px;
+  }
+  .bundle-progress__slot-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1F2937;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bundle-progress__slot-meta {
+    font-size: 0.72rem;
+    color: #6B7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bundle-progress__slot-remove {
+    position: static;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: #FEE2E2;
+    color: #991B1B;
+    box-shadow: none;
+    flex-shrink: 0;
+  }
+  .bundle-progress__empty-slot {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .bundle-progress__empty-text {
+    font-size: 0.8rem;
+  }
 }
 </style>
