@@ -163,7 +163,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { useBundleOfferStore } from '@/stores/bundleOffer';
@@ -190,6 +190,12 @@ const stickyTopOffset = ref(124);
 const selectedSizeFilter = ref('');
 const availableFilterSizes = ref([]);
 const selectedProductIds = computed(() => bundleStore.selectedItems.map(i => i.product_id));
+
+watch(() => authStore.isAuthenticated, (isAuth) => {
+  if (isAuth) {
+    actionError.value = '';
+  }
+});
 
 const selectSizeFilter = (sz) => {
   selectedSizeFilter.value = sz;
