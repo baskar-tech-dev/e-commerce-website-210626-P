@@ -167,6 +167,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { useBundleOfferStore } from '@/stores/bundleOffer';
+import { useAuthStore } from '@/stores/auth';
 import BundleOfferProgress from '@/components/storefront/BundleOfferProgress.vue';
 import BundleOfferProductCard from '@/components/storefront/BundleOfferProductCard.vue';
 import BundleOfferSummary from '@/components/storefront/BundleOfferSummary.vue';
@@ -174,6 +175,7 @@ import BundleOfferSummary from '@/components/storefront/BundleOfferSummary.vue';
 const route = useRoute();
 const router = useRouter();
 const bundleStore = useBundleOfferStore();
+const authStore = useAuthStore();
 
 const offer = ref(null);
 const products = ref([]);
@@ -327,6 +329,9 @@ const addComboToCart = async () => {
     }
   } catch (e) {
     actionError.value = e.response?.data?.message || 'Unable to add combo to cart. Please check stock availability.';
+    if (e.response?.data?.error_code === 'login_required') {
+      authStore.openAuthModal('login', 'bundle');
+    }
   } finally {
     addingToCart.value = false;
   }

@@ -247,12 +247,28 @@ class BundlePricingService
         foreach ($activeOffers as $offer) {
             // Customer & restriction checks
             if ($offer->logged_in_only && !$user) {
+                $hasHint = collect($unitPool)->contains(fn ($u) => $u['hinted_offer_id'] === $offer->id);
+                if ($hasHint) {
+                    $warnings[] = [
+                        'code' => 'login_required',
+                        'bundle_offer_id' => $offer->id,
+                        'message' => 'Please sign in to your account to unlock this combo offer.',
+                    ];
+                }
                 continue;
             }
             if (!empty($offer->eligible_customer_ids) && (!$user || !in_array((int) $user->id, array_map('intval', $offer->eligible_customer_ids), true))) {
                 continue;
             }
             if (!is_null($offer->min_cart_value) && ($cartGrossPaise / 100) < (float) $offer->min_cart_value) {
+                $hasHint = collect($unitPool)->contains(fn ($u) => $u['hinted_offer_id'] === $offer->id);
+                if ($hasHint) {
+                    $warnings[] = [
+                        'code' => 'min_cart_value_not_met',
+                        'bundle_offer_id' => $offer->id,
+                        'message' => 'Minimum order value of ₹' . $offer->min_cart_value . ' required for this combo.',
+                    ];
+                }
                 continue;
             }
 

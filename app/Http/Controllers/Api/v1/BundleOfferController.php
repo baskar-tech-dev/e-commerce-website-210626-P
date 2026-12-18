@@ -192,13 +192,23 @@ class BundleOfferController extends Controller
         }
 
         $user = $request->user('sanctum') ?? auth('sanctum')->user() ?? auth()->user();
+        if ($offer->logged_in_only && !$user) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'login_required',
+                'message' => 'Please sign in to your account to add this combo offer.',
+            ], 422);
+        }
+
         $taggedItems = array_map(fn ($i) => array_merge($i, ['bundle_offer_id' => $offer->id]), $validated['items']);
         $evaluation = $this->bundlePricingService->evaluateCart($taggedItems, $user);
 
         if (!$evaluation['is_valid'] || empty($evaluation['bundles'])) {
-            $msg = $evaluation['warnings'][0]['message'] ?? 'Unable to validate bundle selection.';
+            $firstWarning = $evaluation['warnings'][0] ?? null;
+            $msg = $firstWarning['message'] ?? 'Unable to validate bundle selection. Please check item eligibility and stock.';
             return response()->json([
                 'success' => false,
+                'error_code' => $firstWarning['code'] ?? 'validation_failed',
                 'message' => $msg,
                 'warnings' => $evaluation['warnings'],
             ], 422);
